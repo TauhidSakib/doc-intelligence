@@ -225,3 +225,12 @@ def test_vision_fallback_replaces_unreconciled_text_result(client):
     codes = {i["code"] for i in got["issues"]}
     assert calls["vision"] >= 1, (codes, got["total"], d["pages"] if "pages" in d else None)
     assert got["total"] == 275.0 and "VISION_FALLBACK" in codes and "TOTAL_MISMATCH" not in codes
+
+
+def test_sample_loader_queues_bundled_set(client):
+    r = client.post("/api/documents/samples", headers=H)
+    assert r.status_code == 202, r.text
+    names = {d["original_name"]: d for d in r.json()["accepted"]}
+    assert {"digital_invoice.pdf", "ap_register.xlsx", "scan_degraded.tiff"} <= set(names)
+    assert names["corrupt_truncated.pdf"]["status"] in ("failed", "queued")   # handled, never a 500
+    assert client.post("/api/documents/samples").status_code == 401

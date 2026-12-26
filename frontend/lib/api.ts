@@ -41,6 +41,7 @@ export const api = {
     files.forEach((f) => fd.append("files", f));
     return req<{ accepted: Doc[]; rejected: { filename: string; reason: string }[] }>("/api/documents", { method: "POST", body: fd });
   },
+  loadSamples: () => req<{ accepted: Doc[]; rejected: { filename: string; reason: string }[] }>("/api/documents/samples", { method: "POST" }),
   reprocess: (id: string) => req<Doc>(`/api/documents/${id}/reprocess`, { method: "POST" }),
   reprocessFailed: () => req<{ requeued: number }>(`/api/documents/reprocess-failed`, { method: "POST" }),
   remove: (id: string) => req<void>(`/api/documents/${id}`, { method: "DELETE" }),

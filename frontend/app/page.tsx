@@ -40,11 +40,11 @@ export default function Documents() {
     return () => clearInterval(t);
   }, [docs, load]);
 
-  async function upload(files: FileList | File[] | null) {
-    if (!files || !files.length) return;
+  async function upload(files: FileList | File[] | null | "samples") {
+    if (!files || (files !== "samples" && !files.length)) return;
     setBusy(true); setNotice(null);
     try {
-      const r = await api.upload(Array.from(files));
+      const r = files === "samples" ? await api.loadSamples() : await api.upload(Array.from(files));
       setNotice({
         tone: r.rejected.length ? "err" : "ok",
         text: `${r.accepted.length} ${r.accepted.length === 1 ? "file" : "files"} queued for processing.${r.rejected.length ? ` ${r.rejected.length} rejected:` : ""}`,
@@ -97,6 +97,7 @@ export default function Documents() {
           <p>Every upload is read, extracted and checked against its own arithmetic. Anything that does not add up goes to the review queue.</p>
         </div>
         <div className="row">
+          <button className="btn quiet" onClick={() => upload("samples")} disabled={busy}>Load sample set</button>
           <button className="btn" onClick={downloadCsv}><IconDownload size={15} />Export CSV</button>
           {failed > 0 && <button className="btn" onClick={async () => { const r = await api.reprocessFailed(); setNotice({ tone: "ok", text: `${r.requeued} failed ${r.requeued === 1 ? "job" : "jobs"} queued again.` }); load(); }}><IconRefresh size={15} />Retry {failed} failed</button>}
           <button className="btn primary" onClick={() => input.current?.click()} disabled={busy}><IconUpload size={15} />{busy ? "Uploading…" : "Upload files"}</button>
@@ -189,7 +190,7 @@ export default function Documents() {
             })}
             {docs && !shown.length && <tr><td colSpan={8}>
               {docs.length ? <div className="empty"><h3>No documents match</h3>Clear the name filter or pick another status.</div>
-                : <div className="empty"><h3>No documents yet</h3>Upload invoices, receipts, scans or an accounts-payable spreadsheet to start.<br /><button className="btn primary" onClick={() => input.current?.click()}><IconUpload size={15} />Upload files</button></div>}
+                : <div className="empty"><h3>No documents yet</h3>Upload invoices, receipts, scans or an accounts-payable spreadsheet to start.<br /><span className="row" style={{ justifyContent: "center", marginTop: "var(--s3)" }}><button className="btn primary" onClick={() => input.current?.click()}><IconUpload size={15} />Upload files</button><button className="btn" onClick={() => upload("samples")} disabled={busy}>Try the sample set</button></span><small className="muted" style={{ display: "block", marginTop: "var(--s2)" }}>8 synthetic files: digital and multi-invoice PDFs, clean to degraded scans, an invoice whose total is wrong, an AP register and a corrupt file.</small></div>}
             </td></tr>}
           </tbody>
         </table>

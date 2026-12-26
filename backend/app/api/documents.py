@@ -1,6 +1,7 @@
 import hashlib
 import os
 import uuid
+from pathlib import Path
 from datetime import date
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
@@ -33,6 +34,57 @@ def _doc_out(db: Session, d: Document) -> DocumentOut:
     return out
 
 
+SAMPLES_DIR = Path(__file__).resolve().parents[2] / "samples"
+
+
+def _store(db: Session, name: str, data: bytes, max_bytes: int, accepted: list, rejected: list) -> None:
+    """Validate, store and queue one file (shared by uploads and the sample loader)."""
+    ext = os.path.splitext(name)[1].lower()
+    if len(data) > max_bytes:
+        rejected.append({"filename": name, "reason": f"file larger than {settings.max_upload_mb} MB"}); return
+    if ext not in ALLOWED_EXT:
+        rejected.append({"filename": name, "reason": f"extension '{ext}' not allowed"}); return
+    try:
+        ftype, mime = sniff(data, name)
+    except UnsupportedFile as e:
+        # still record it so the failure is visible in the UI and history
+        ftype, mime = "unknown", None
+        err = str(e)
+    else:
+        err = None
+    sha = hashlib.sha256(data).hexdigest()
+    doc_id = uuid.uuid4()
+    path = os.path.join(settings.storage_dir, f"{doc_id}{ext}")   # never use the client name on disk
+    with open(path, "wb") as out:
+        out.write(data)
+    dup = db.scalar(select(Document.id).where(Document.sha256 == sha).order_by(Document.created_at).limit(1))
+    doc = Document(id=doc_id, original_name=name, storage_path=path, file_type=ftype, mime_type=mime,
+                   size_bytes=len(data), sha256=sha, duplicate_of=dup,
+                   status="failed" if err else "queued", error=f"Rejected: {err}" if err else None,
+                   stage="failed" if err else "queued")
+    db.add(doc)
+    db.commit()
+    if not err:
+        enqueue(str(doc_id))
+    accepted.append(_doc_out(db, doc))
+
+
+@router.post("/documents/samples", response_model=UploadResult, status_code=status.HTTP_202_ACCEPTED,
+             dependencies=[Depends(upload_limiter)])
+def load_samples(db: Session = Depends(get_db)):
+    """Queue the bundled synthetic sample set (digital, multi-invoice, clean/medium/degraded scans,
+    an invoice with a total error, an AP register and a corrupt file) so the system can be tried
+    without having invoices at hand."""
+    os.makedirs(settings.storage_dir, exist_ok=True)
+    accepted, rejected = [], []
+    for fp in sorted(SAMPLES_DIR.glob("*")):
+        if fp.is_file():
+            _store(db, fp.name, fp.read_bytes(), settings.max_upload_mb * 1024 * 1024, accepted, rejected)
+    if not accepted and not rejected:
+        raise HTTPException(404, "no sample files bundled with this build")
+    return UploadResult(accepted=accepted, rejected=rejected)
+
+
 @router.post("/documents", response_model=UploadResult, status_code=status.HTTP_202_ACCEPTED,
              dependencies=[Depends(upload_limiter)])
 async def upload_documents(files: list[UploadFile] = File(...), db: Session = Depends(get_db)):
@@ -45,35 +97,8 @@ async def upload_documents(files: list[UploadFile] = File(...), db: Session = De
     max_bytes = settings.max_upload_mb * 1024 * 1024
     for f in files:
         name = safe_filename(f.filename or "upload")
-        ext = os.path.splitext(name)[1].lower()
         data = await f.read(max_bytes + 1)
-        if len(data) > max_bytes:
-            rejected.append({"filename": name, "reason": f"file larger than {settings.max_upload_mb} MB"}); continue
-        if ext not in ALLOWED_EXT:
-            rejected.append({"filename": name, "reason": f"extension '{ext}' not allowed"}); continue
-        try:
-            ftype, mime = sniff(data, name)
-        except UnsupportedFile as e:
-            # still record it so the failure is visible in the UI and history
-            ftype, mime = "unknown", None
-            err = str(e)
-        else:
-            err = None
-        sha = hashlib.sha256(data).hexdigest()
-        doc_id = uuid.uuid4()
-        path = os.path.join(settings.storage_dir, f"{doc_id}{ext}")   # never use the client name on disk
-        with open(path, "wb") as out:
-            out.write(data)
-        dup = db.scalar(select(Document.id).where(Document.sha256 == sha).order_by(Document.created_at).limit(1))
-        doc = Document(id=doc_id, original_name=name, storage_path=path, file_type=ftype, mime_type=mime,
-                       size_bytes=len(data), sha256=sha, duplicate_of=dup,
-                       status="failed" if err else "queued", error=f"Rejected: {err}" if err else None,
-                       stage="failed" if err else "queued")
-        db.add(doc)
-        db.commit()
-        if not err:
-            enqueue(str(doc_id))
-        accepted.append(_doc_out(db, doc))
+        _store(db, name, data, max_bytes, accepted, rejected)
     return UploadResult(accepted=accepted, rejected=rejected)
 
 

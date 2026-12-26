@@ -5,6 +5,23 @@ Upload invoices, receipts, scanned PDFs, images and spreadsheets. DocIntel extra
 arithmetic, detects duplicates, **cross-verifies PDF↔PDF and PDF↔Excel**, sends doubtful records to a
 review queue and makes everything searchable by keyword and by meaning, through a REST API and a web UI.
 
+![Loading the sample set: eight files are read, extracted and checked; an invoice whose total is wrong is flagged](docs/screenshots/demo.gif)
+
+*Above, at 8× speed: "Try the sample set" queues eight synthetic files (digital and multi-invoice
+PDFs, clean to degraded scans, an AP register, a corrupt file). They are processed in the background
+in about 2.5 minutes on a laptop, and the invoice whose printed total is wrong is flagged.*
+
+| | |
+|---|---|
+| ![A degraded, noisy scan read correctly; the AP register disagrees on the total](docs/screenshots/degraded-scan.png) | ![Cross-check: the same invoice in the PDF and in the AP register, compared field by field](docs/screenshots/cross-check.png) |
+| A degraded scan read correctly. The AP register disagrees on the total, and that is flagged. | PDF↔PDF and PDF↔Excel cross-verification. |
+| ![Review queue, lowest confidence first](docs/screenshots/review-queue.png) | ![Hybrid keyword + semantic search](docs/screenshots/search.png) |
+| Review queue: every record that does not add up, lowest confidence first. | Hybrid search: keyword and meaning, fused. |
+
+**Cost per invoice:** $0 by default (everything runs locally: OCR, `qwen2.5:7b` through Ollama,
+in-process embeddings; no document leaves the machine). With the optional Claude vision re-read,
+only the hard scans that fail validation go to the API, about 3 cents each (one page image plus text).
+
 <!-- RESULTS:START -->
 **Measured end-to-end through the running API**, local LLM `qwen2.5:7b`, no cloud calls. Two sets:
 the **development set** (97 files / 102 invoices: synthetic with exact ground truth plus a public
@@ -26,7 +43,7 @@ Reports: [development](eval/results/REPORT.md) · [held-out](eval/results/holdou
 | Multi-invoice PDF segmentation (precision · recall) | 100 % · 100 % | 100 % · 100 % |
 | Processing time per document (p50, laptop, local LLM) | 26 s | 24 s |
 | 1000-page PDF stress test (341 invoices, 30 % scanned) | 341/341 found · 99.7 % fields correct · 4.4 s/page | |
-| Automated tests | 99 passing | |
+| Automated tests | 100 passing | |
 
 The held-out score is within one point of the development score, so the fixes generalise rather than
 fit the development files ([RESEARCH.md §6](docs/RESEARCH.md#6-from-the-first-to-the-final-evaluation)).
@@ -70,7 +87,7 @@ LLM_PROVIDER=gemini     LLM_MODEL=gemini-2.5-flash   LLM_API_KEY=...
 **Hybrid:** keep extraction local and send only the hard scans to Claude's vision model:
 `VISION_MODEL=anthropic:claude-opus-5-5` plus `ANTHROPIC_API_KEY=sk-ant-...`.
 
-Try it with the labelled sample data: `make dataset`, then drag files from `eval/dataset/` onto the UI.
+Try it with the labelled sample data: `make dataset`, then drag files from `eval/dataset/` onto the UI, or press **Try the sample set** on the empty Documents page (`POST /api/documents/samples`).
 
 ## What it does, mapped to the assignment
 
@@ -83,7 +100,7 @@ Try it with the labelled sample data: `make dataset`, then drag files from `eval
 | **4. Backend API** | FastAPI. Upload (202 + background job), status/progress, results JSON, pages, original file, search, manual corrections (re-validated and audited), approve, dismiss issue, reprocess one, **reprocess all failed**, review queue, cross-verification, stats, CSV export. Celery + Redis workers with acks-late and retry/backoff, horizontally scalable. |
 | **5. Database & search** | PostgreSQL 16: documents, pages, invoices, validation_issues, corrections (audit), processing_events (history). **Keyword**: full-text `tsvector`/GIN + trigram fuzzy + structured filters (supplier, customer, currency, status, date range, amount range). **Semantic**: pgvector HNSW over embeddings of invoice summaries and page text. **Hybrid**: reciprocal rank fusion. |
 | **6. Frontend** | Next.js, a dense operations-tool layout (sidebar, sortable tables, keyboard focus, loading, empty and error states, reduced-motion support). Multi-file drag-and-drop upload, live pipeline status, document viewer (rendered original pages, OCR text, JSON, processing log), editable fields with per-field confidence and line items, validation issues, save/approve, review queue, search with filters and highlighted snippets, cross-verification report, retry failed, CSV export. The API key stays server-side behind a backend-for-frontend proxy. |
-| **7. Tests & evaluation** | 99 automated tests (unit and API integration against real Postgres): processing, OCR, spreadsheets, extraction (grounding, fallback, retry), validation, cross-checks, API endpoints and failure scenarios. End-to-end evaluation **through the running system** on a labelled dataset (synthetic with exact ground truth plus a **public** invoice dataset), plus a **1000-page PDF** stress test. Results: [eval/results/REPORT.md](eval/results/REPORT.md). |
+| **7. Tests & evaluation** | 100 automated tests (unit and API integration against real Postgres): processing, OCR, spreadsheets, extraction (grounding, fallback, retry), validation, cross-checks, API endpoints and failure scenarios. End-to-end evaluation **through the running system** on a labelled dataset (synthetic with exact ground truth plus a **public** invoice dataset), plus a **1000-page PDF** stress test. Results: [eval/results/REPORT.md](eval/results/REPORT.md). |
 
 ## How the approach was chosen
 
@@ -108,6 +125,7 @@ All endpoints except `/health` need the `X-API-Key` header. Full OpenAPI docs ar
 | Method | Path | Purpose |
 |---|---|---|
 | POST | `/api/documents` | Upload one or many files (multipart `files`), returns 202 + ids |
+| POST | `/api/documents/samples` | Queue the bundled synthetic sample set (8 files) |
 | GET | `/api/documents` · `/api/documents/{id}` | List (filter by status) · detail with invoices, issues, history |
 | GET | `/api/documents/{id}/status` | Processing status, progress, stage, error |
 | GET | `/api/documents/{id}/results` | Clean structured JSON for downstream systems |
