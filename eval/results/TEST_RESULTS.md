@@ -1,30 +1,30 @@
 # Test results
 
-Generated 2026-12-26 10:01 · run inside the API Docker image against PostgreSQL 16 + pgvector.
+Generated 2026-12-26 16:05 · run inside the API Docker image against PostgreSQL 16 + pgvector.
 
-**95/95 passed** · failures: 0 · errors: 0 · skipped: 0 · total time 12.8 s
+**99/99 passed** · failures: 0 · errors: 0 · skipped: 0 · total time 10.3 s
 
 ## tests.test_api  (15/15)
 
 | Test | Result | Time |
 |---|---|---|
-| `test_health_and_auth` | ✅ pass | 0.24s |
-| `test_upload_digital_pdf_full_cycle` | ✅ pass | 1.74s |
-| `test_scanned_image_formats` | ✅ pass | 5.46s |
+| `test_health_and_auth` | ✅ pass | 0.17s |
+| `test_upload_digital_pdf_full_cycle` | ✅ pass | 0.60s |
+| `test_scanned_image_formats` | ✅ pass | 4.46s |
 | `test_duplicate_invoice_detected` | ✅ pass | 0.07s |
 | `test_multi_invoice_pdf_is_segmented` | ✅ pass | 0.14s |
-| `test_spreadsheet_register_and_pdf_excel_cross_check` | ✅ pass | 0.39s |
-| `test_pdf_excel_mismatch_is_flagged` | ✅ pass | 0.07s |
+| `test_spreadsheet_register_and_pdf_excel_cross_check` | ✅ pass | 0.35s |
+| `test_pdf_excel_mismatch_is_flagged` | ✅ pass | 0.08s |
 | `test_corrupted_and_unsupported_files` | ✅ pass | 0.01s |
 | `test_reprocess_failed_and_single` | ✅ pass | 0.08s |
 | `test_manual_correction_revalidates_and_audits` | ✅ pass | 0.04s |
-| `test_search_keyword_semantic_hybrid_and_filters` | ✅ pass | 0.03s |
+| `test_search_keyword_semantic_hybrid_and_filters` | ✅ pass | 0.04s |
 | `test_stats_and_export` | ✅ pass | 0.01s |
 | `test_upload_limits` | ✅ pass | 0.00s |
-| `test_page_image_endpoint` | ✅ pass | 0.66s |
-| `test_vision_fallback_replaces_unreconciled_text_result` | ✅ pass | 0.86s |
+| `test_page_image_endpoint` | ✅ pass | 0.64s |
+| `test_vision_fallback_replaces_unreconciled_text_result` | ✅ pass | 0.92s |
 
-## tests.test_units  (80/80)
+## tests.test_units  (84/84)
 
 | Test | Result | Time |
 |---|---|---|
@@ -65,15 +65,15 @@ Generated 2026-12-26 10:01 · run inside the API Docker image against PostgreSQL
 | `test_corrupt_spreadsheets_raise[not excel-xlsx]` | ✅ pass | 0.00s |
 | `test_corrupt_spreadsheets_raise[\xd0\xcf\x11\xe0broken-xls]` | ✅ pass | 0.00s |
 | `test_ocr_clean_image_fast_path` | ✅ pass | 0.15s |
-| `test_ocr_poor_quality_image_still_reads_key_values` | ✅ pass | 1.03s |
+| `test_ocr_poor_quality_image_still_reads_key_values` | ✅ pass | 1.00s |
 | `test_preprocess_deskews_and_upscales` | ✅ pass | 0.02s |
 | `test_digital_pdf_uses_text_layer` | ✅ pass | 0.01s |
 | `test_scanned_pdf_falls_back_to_ocr` | ✅ pass | 0.19s |
 | `test_multipage_pdf_parallel` | ✅ pass | 0.00s |
-| `test_multiframe_tiff` | ✅ pass | 0.58s |
+| `test_multiframe_tiff` | ✅ pass | 0.61s |
 | `test_corrupted_pdf_raises[%PDF-1.4\n1 0 obj garbage]` | ✅ pass | 0.00s |
 | `test_corrupted_pdf_raises[%PDF-]` | ✅ pass | 0.00s |
-| `test_truncated_pdf_is_handled` | ✅ pass | 0.35s |
+| `test_truncated_pdf_is_handled` | ✅ pass | 0.45s |
 | `test_garbage_image_raises` | ✅ pass | 0.00s |
 | `test_segmentation_splits_batch_and_keeps_continuations` | ✅ pass | 0.00s |
 | `test_segmentation_cover_page_is_not_invoice` | ✅ pass | 0.00s |
@@ -108,3 +108,7 @@ Generated 2026-12-26 10:01 · run inside the API Docker image against PostgreSQL
 | `test_semicolon_thousands_separator_repaired` | ✅ pass | 0.00s |
 | `test_subtotal_derived_only_when_printed` | ✅ pass | 0.00s |
 | `test_document_lock_blocks_duplicate_delivery` | ✅ pass | 0.00s |
+| `test_vision_model_can_name_another_provider` | ✅ pass | 0.00s |
+| `test_unreadable_quantity_recomputed_only_when_whole` | ✅ pass | 0.00s |
+| `test_retry_that_drops_a_value_cannot_hide_a_mismatch` | ✅ pass | 0.00s |
+| `test_wrong_printed_line_amount_on_digital_pdf_is_flagged_not_fixed` | ✅ pass | 0.00s |
