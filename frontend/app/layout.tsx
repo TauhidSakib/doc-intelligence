@@ -14,7 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div className="app">
           <Nav />
-          <main id="main">{children}</main>
+          <main id="main">{children}<p className="credit-sm">Built by Tauhidur Rahman Sakib · <a href="https://agentsplayground.me" target="_blank" rel="noopener noreferrer">portfolio</a></p></main>
         </div>
       </body>
     </html>

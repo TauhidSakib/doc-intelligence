@@ -100,6 +100,8 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .side-foot .credit { margin: 0; padding-top: var(--s1); border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
 .side-foot .credit a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .side-foot .credit a:hover { color: var(--accent); }
+.credit-sm { display: none; margin-top: var(--s5); padding-top: var(--s2); border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.credit-sm a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 
 main { width: 100%; max-width: 1360px; padding: var(--s4) var(--s5) var(--s6); }
 
@@ -325,6 +327,7 @@ mark { background: oklch(92% 0.09 95); color: var(--ink); border-radius: 2px; pa
   .side nav { flex-direction: row; flex-wrap: wrap; }
   .side nav a { height: 32px; }
   .side-foot { display: none; }
+  .credit-sm { display: block; }
   main { padding: var(--s3) var(--s3) var(--s5); }
 }
 @media (max-width: 640px) {
