@@ -15,7 +15,7 @@ immediately, each file is processed in the background, and the progress bars and
 Point out that the two corrupt files fail with a clear reason and the rest continue.
 
 **3. Digital vs scanned (1.5 min).** Open `inv_000.pdf`. Show the original, the extracted text
-(method: `text_layer`), the fields with per-field confidence (hover a chip to see the reasons), and the
+(method: `text_layer`), the fields with per-field confidence (the number beside each field label), and the
 JSON tab. Open `scan_002_hard.tiff`. Show the OCR text (method `rapidocr`, its confidence) and that
 the fields are still extracted, with an OCR-quality warning.
 
