@@ -1,5 +1,7 @@
 # DocIntel: AI-Powered Document Intelligence System
 
+Built by **Tauhidur Rahman Sakib** · [Portfolio](https://agentsplayground.me) · [GitHub](https://github.com/TauhidSakib)
+
 Upload invoices, receipts, scanned PDFs, images and spreadsheets. DocIntel extracts the text
 (OCR only where needed), extracts invoice fields with an LLM **without inventing values**, validates the
 arithmetic, detects duplicates, **cross-verifies PDF↔PDF and PDF↔Excel**, sends doubtful records to a
@@ -186,3 +188,7 @@ docs/             ARCHITECTURE.md · RESEARCH.md · schema.sql · AI_DISCLOSURE.
   per-user audit.
 * Local LLM throughput is GPU-bound (≈8–15 s per invoice on a laptop). Production would scale out
   workers on a GPU server or use a cloud LLM; no code change is needed.
+
+---
+
+Built by **Tauhidur Rahman Sakib**: [agentsplayground.me](https://agentsplayground.me) · [github.com/TauhidSakib](https://github.com/TauhidSakib)

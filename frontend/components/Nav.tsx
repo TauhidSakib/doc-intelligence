@@ -44,6 +44,7 @@ export default function Nav() {
               <div><dt>Extraction model</dt><dd>{health?.llm ?? "…"}</dd></div>
               <div><dt>Embeddings</dt><dd>{health?.embeddings ?? "…"}</dd></div>
             </dl>}
+        <p className="credit">Built by Tauhidur Rahman Sakib · <a href="https://agentsplayground.me" target="_blank" rel="noopener noreferrer">portfolio</a></p>
       </div>
     </aside>
   );

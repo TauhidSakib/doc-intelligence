@@ -97,6 +97,9 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .side-foot dt { color: var(--muted); }
 .side-foot dd { margin: 0; color: var(--ink); font-family: var(--font-mono); font-size: 11.5px; overflow-wrap: anywhere; }
 .side-foot .down { color: var(--err); }
+.side-foot .credit { margin: 0; padding-top: var(--s1); border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+.side-foot .credit a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.side-foot .credit a:hover { color: var(--accent); }
 
 main { width: 100%; max-width: 1360px; padding: var(--s4) var(--s5) var(--s6); }
 
