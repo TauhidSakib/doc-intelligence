@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.next/
+research/.venv/
+research/ds/
+research/data_public/
+eval/dataset/
+.pytest_cache/
+.coverage
+*.tsbuildinfo

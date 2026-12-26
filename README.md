@@ -1,0 +1,161 @@
+# DocIntel: AI-Powered Document Intelligence System
+
+Upload invoices, receipts, scanned PDFs, images and spreadsheets. DocIntel extracts the text
+(OCR only where needed), extracts invoice fields with an LLM **without inventing values**, validates the
+arithmetic, detects duplicates, **cross-verifies PDF↔PDF and PDF↔Excel**, sends doubtful records to a
+review queue and makes everything searchable by keyword and by meaning, through a REST API and a web UI.
+
+<!-- RESULTS:START -->
+**Measured end-to-end through the running API** on 97 files / 102 invoices (synthetic with exact ground truth,
+plus a public real-format invoice set). Local LLM `qwen2.5:7b`, no cloud calls. Full report: [eval/results/REPORT.md](eval/results/REPORT.md).
+
+| Metric | Result |
+|---|---|
+| Field-level extraction accuracy | **97.3 %** |
+| Invoices with every field correct | **91.2 %** |
+| Digital PDFs · multi-invoice PDFs · easy scans · medium scans | 99.7 % · 100 % · 100 % · 98.4 % |
+| Public real-format invoices | 98.6 % |
+| Document success rate · corrupt files rejected cleanly | 100 % · 4/4 |
+| PDF↔Excel mismatches detected · re-sent duplicate flagged | 2/2 · yes |
+| Multi-invoice PDF segmentation (precision · recall) | 100 % · 100 % |
+| Injected arithmetic errors caught | 7/8 |
+| Processing time per document (p50 · p95, laptop, local LLM) | 23 s · 55 s |
+| 1000-page PDF stress test (341 invoices, 30 % scanned pages) | 341/341 found · 99.7 % fields correct · 4.4 s/page |
+| Automated tests | 95 passing |
+
+Error analysis between the first and final evaluation raised field accuracy from 94.1 % to 97.3 % and
+fully-correct invoices from 74.5 % to 91.2 % (see [RESEARCH.md §6](docs/RESEARCH.md#6-from-the-first-to-the-final-evaluation)).
+Hard, heavily degraded scans remain the weak spot (64.8 %), and those records go to the review queue
+rather than through as fact.
+<!-- RESULTS:END -->
+
+**Contents:** [Quick start](#quick-start) · [What it does](#what-it-does-mapped-to-the-assignment) ·
+[Architecture](docs/ARCHITECTURE.md) · [Research & smoke tests](docs/RESEARCH.md) ·
+[DB schema](docs/schema.sql) · [API](#rest-api) · [Tests](#tests) · [Evaluation](eval/results/REPORT.md) ·
+[AI disclosure](docs/AI_DISCLOSURE.md)
+
+---
+
+## Quick start
+
+Requirements: Docker (Docker Desktop or Colima) and [Ollama](https://ollama.com) for the default fully
+local LLM. A cloud LLM works instead with one env var.
+
+```bash
+git clone <this repo> && cd doc-intelligence
+cp .env.example .env            # Colima users: set LLM_BASE_URL=http://host.lima.internal:11434
+ollama pull qwen2.5:7b            # extraction
+ollama pull qwen2.5vl:7b          # optional: vision fallback for poor scans (VISION_MODEL)
+docker compose up -d --build
+```
+
+| | URL |
+|---|---|
+| Web UI | http://localhost:3000 |
+| API + interactive docs (Swagger) | http://localhost:8000/docs (header `X-API-Key: change-me-dev-key`) |
+
+**Use a cloud LLM instead** (no Ollama needed), in `.env`:
+```bash
+LLM_PROVIDER=anthropic  LLM_MODEL=claude-haiku-5-5   LLM_API_KEY=sk-ant-...
+LLM_PROVIDER=openai     LLM_MODEL=gpt-4o-mini        LLM_API_KEY=sk-...
+LLM_PROVIDER=gemini     LLM_MODEL=gemini-2.5-flash   LLM_API_KEY=...
+```
+
+Try it with the labelled sample data: `make dataset`, then drag files from `eval/dataset/` onto the UI.
+
+## What it does, mapped to the assignment
+
+| Task | Implementation |
+|---|---|
+| **1. Document processing** | PDF, JPG, PNG, TIFF (multi-frame), XLSX, XLS, CSV, several files per upload. File type is detected from **magic bytes**, not the extension. Digital PDF pages use the text layer (≈10 ms/page); scanned pages and images go through an **OCR cascade**: Tesseract, then for low-confidence pages image clean-up (upscale, denoise, CLAHE, deskew) and RapidOCR. The decision is made **per page**, so mixed PDFs work. Page OCR runs in a process pool. Column-aware text reconstruction keeps side-by-side blocks apart. Multiple sheets, header rows not on line 1, `;` delimiters and decimal commas are handled. Corrupted, encrypted, empty or disguised files fail cleanly with a reason, and one unreadable page never fails a 1000-page job. |
+| **2. AI extraction** | invoice number, date, supplier, customer, subtotal, tax, total, currency and line items as **strict JSON-schema** output. The LLM copies values **verbatim**; code parses amounts, dates and currency. **Grounding:** a value that does not occur in the document is **removed (null) and flagged**, so values are never invented. Per-field confidence comes from grounding, agreement with an independent rule-based extractor, and OCR quality. Long multi-invoice PDFs are **segmented** into individual invoices first. If totals don't reconcile, one **validation-guided retry** runs. If the LLM is down, the rule-based fallback is used and flagged. |
+| **3. Validation** | Missing required fields, invalid or negative numbers, subtotal + tax ≠ total, Σ line items ≠ subtotal, qty × price ≠ amount (with a suggested fix), unusual tax rate, future or very old dates, ambiguous dates, low confidence, poor OCR quality, **duplicates** (same normalised invoice no. + similar supplier in another document; identical files by SHA-256), and **cross-document mismatches**. Records with any error go to the **manual review queue**. |
+| **Cross-verification** (from the scenario) | **PDF↔PDF** (re-sent or revised invoices) and **PDF↔Excel/CSV register**: matched by normalised invoice number (INV-00123 = 123) plus supplier similarity, compared field by field with tolerances. Reports mismatches, invoices missing from the register, and register rows with no invoice. |
+| **4. Backend API** | FastAPI. Upload (202 + background job), status/progress, results JSON, pages, original file, search, manual corrections (re-validated and audited), approve, dismiss issue, reprocess one, **reprocess all failed**, review queue, cross-verification, stats, CSV export. Celery + Redis workers with acks-late and retry/backoff, horizontally scalable. |
+| **5. Database & search** | PostgreSQL 16: documents, pages, invoices, validation_issues, corrections (audit), processing_events (history). **Keyword**: full-text `tsvector`/GIN + trigram fuzzy + structured filters (supplier, customer, currency, status, date range, amount range). **Semantic**: pgvector HNSW over embeddings of invoice summaries and page text. **Hybrid**: reciprocal rank fusion. |
+| **6. Frontend** | Next.js, a dense operations-tool layout (sidebar, sortable tables, keyboard focus, loading, empty and error states, reduced-motion support). Multi-file drag-and-drop upload, live pipeline status, document viewer (rendered original pages, OCR text, JSON, processing log), editable fields with per-field confidence and line items, validation issues, save/approve, review queue, search with filters and highlighted snippets, cross-verification report, retry failed, CSV export. The API key stays server-side behind a backend-for-frontend proxy. |
+| **7. Tests & evaluation** | 95 automated tests (unit and API integration against real Postgres): processing, OCR, spreadsheets, extraction (grounding, fallback, retry), validation, cross-checks, API endpoints and failure scenarios. End-to-end evaluation **through the running system** on a labelled dataset (synthetic with exact ground truth plus a **public** invoice dataset), plus a **1000-page PDF** stress test. Results: [eval/results/REPORT.md](eval/results/REPORT.md). |
+
+## How the approach was chosen
+
+The tools weren't picked by reputation. Each stage was smoke-tested on labelled data first
+([docs/RESEARCH.md](docs/RESEARCH.md)). The four findings that shaped the design:
+
+1. **OCR cascade.** Tesseract is 4× faster, but RapidOCR with clean-up is far better on poor scans
+   (71 % vs 28 % key-value recall). Gating on Tesseract's confidence gives the best of both at 0.39 s/page.
+2. **Column-aware layout.** OCR merged "Seller | Client" blocks; keeping column gaps took
+   supplier/customer accuracy from 67 % to 100 %.
+3. **Schema field order matters.** With constrained decoding, putting line items *before* totals
+   (reading order) took subtotal accuracy from 6 % to 88 % and halved latency.
+4. **Verbatim copy, then deterministic parsing and grounding.** This removes locale and arithmetic errors and
+   makes "don't invent values" enforceable in code.
+
+Four local LLMs were benchmarked. **qwen2.5 7B** was both the most accurate and the fastest.
+
+## REST API
+
+All endpoints except `/health` need the `X-API-Key` header. Full OpenAPI docs are at `/docs`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/documents` | Upload one or many files (multipart `files`), returns 202 + ids |
+| GET | `/api/documents` · `/api/documents/{id}` | List (filter by status) · detail with invoices, issues, history |
+| GET | `/api/documents/{id}/status` | Processing status, progress, stage, error |
+| GET | `/api/documents/{id}/results` | Clean structured JSON for downstream systems |
+| GET | `/api/documents/{id}/pages` · `/file` | Extracted text per page (method, OCR confidence) · original file |
+| PATCH | `/api/invoices/{id}` | Manual correction / approve (re-validates, audit trail) |
+| POST | `/api/issues/{id}/resolve` | Dismiss a validation issue |
+| POST | `/api/documents/{id}/reprocess` · `/api/documents/reprocess-failed` | Re-run one / all failed jobs |
+| GET | `/api/search` | `q`, `mode=keyword|semantic|hybrid`, `scope`, filters (supplier, customer, currency, status, date_from/to, min/max_total) |
+| GET | `/api/review-queue` | Records needing manual review |
+| GET | `/api/cross-verification` | PDF↔PDF and PDF↔Excel comparison report |
+| GET | `/api/stats` · `/api/export/invoices.csv` | Dashboard numbers · flat export |
+
+```bash
+curl -H "X-API-Key: change-me-dev-key" -F "files=@invoice.pdf" -F "files=@register.xlsx" localhost:8000/api/documents
+curl -H "X-API-Key: change-me-dev-key" "localhost:8000/api/search?q=medical%20supplies&mode=semantic"
+```
+
+## Tests
+
+```bash
+make test      # inside the API container: unit + integration (real Postgres), writes eval/results/junit.xml
+```
+Latest run: see [eval/results/TEST_RESULTS.md](eval/results/TEST_RESULTS.md).
+
+## Evaluation
+
+```bash
+make dataset   # labelled synthetic set (exact ground truth) + public invoice test set
+make eval      # uploads everything through the API, waits, scores -> eval/results/REPORT.md
+make stress    # one 1000-page PDF (30 % scanned pages) through the API
+```
+
+## Project layout
+
+```
+backend/app/
+  api/            documents.py (upload/status/results/corrections/reprocess), search.py, review.py
+  pipeline/       filetypes · documents (PDF/images) · ocr (cascade) · spreadsheets · segment
+                  extract (LLM + rules + grounding + confidence) · normalize · validate · crossverify · service
+  llm/providers.py   Ollama / OpenAI / Anthropic / Gemini, schema-constrained JSON + embeddings
+  models.py · worker.py (Celery) · security.py · main.py
+backend/tests/    unit + API integration tests
+frontend/         Next.js UI (+ server-side API proxy)
+eval/             dataset generator, public-data fetcher, end-to-end evaluation, stress test, results
+research/         smoke-test scripts and raw results used to choose the approach
+docs/             ARCHITECTURE.md · RESEARCH.md · schema.sql · AI_DISCLOSURE.md · WALKTHROUGH_SCRIPT.md
+```
+
+## Limitations and next steps
+
+* Very poor scans remain the hardest case. The pipeline already escalates (stronger OCR, then a local
+  vision LLM when `VISION_MODEL` is set), but a 7B vision model still misses fields on the worst scans.
+  Next steps: a stronger cloud vision model for these few pages only, and fine-tuning a layout model
+  (LayoutLMv3/Donut) once real labelled invoices exist.
+* Ambiguous numeric dates (05/06/2026) are resolved by the issuer's locale and **flagged for review**,
+  not silently guessed.
+* Auth is a single API key. Production would use OIDC/SSO with roles (reviewer vs. admin) and
+  per-user audit.
+* Local LLM throughput is GPU-bound (≈8–15 s per invoice on a laptop). Production would scale out
+  workers on a GPU server or use a cloud LLM; no code change is needed.

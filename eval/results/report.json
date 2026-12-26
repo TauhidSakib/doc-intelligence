@@ -1,0 +1,1456 @@
+{
+  "generated_at": "2026-12-26T08:47:27",
+  "system": {
+    "llm": "ollama:qwen2.5:7b",
+    "api": "http://localhost:8000"
+  },
+  "dataset": {
+    "files": 97,
+    "valid_files": 93,
+    "corrupt_files": 4,
+    "invoices_scored": 102,
+    "groups": [
+      "corrupt",
+      "digital PDF",
+      "multi-invoice PDF",
+      "public (real-format scans)",
+      "scanned (easy)",
+      "scanned (hard)",
+      "scanned (medium)",
+      "spreadsheet"
+    ]
+  },
+  "extraction": {
+    "field_accuracy_overall": 97.3,
+    "per_field": {
+      "invoice_number": 99.0,
+      "invoice_date": 98.0,
+      "supplier_name": 98.0,
+      "customer_name": 100.0,
+      "currency": 94.7,
+      "subtotal": 98.0,
+      "tax": 98.0,
+      "total": 96.1,
+      "line_items": 93.1
+    },
+    "per_group": {
+      "digital PDF": {
+        "overall": 99.7,
+        "invoice_number": 100.0,
+        "invoice_date": 100.0,
+        "supplier_name": 100.0,
+        "customer_name": 100.0,
+        "currency": 100.0,
+        "subtotal": 100.0,
+        "tax": 100.0,
+        "total": 100.0,
+        "line_items": 97.6
+      },
+      "multi-invoice PDF": {
+        "overall": 100.0,
+        "invoice_number": 100.0,
+        "invoice_date": 100.0,
+        "supplier_name": 100.0,
+        "customer_name": 100.0,
+        "currency": 100.0,
+        "subtotal": 100.0,
+        "tax": 100.0,
+        "total": 100.0,
+        "line_items": 100.0
+      },
+      "public (real-format scans)": {
+        "overall": 98.6,
+        "invoice_number": 100.0,
+        "invoice_date": 100.0,
+        "supplier_name": 96.2,
+        "customer_name": 100.0,
+        "subtotal": 100.0,
+        "tax": 100.0,
+        "total": 96.2,
+        "line_items": 96.2
+      },
+      "scanned (easy)": {
+        "overall": 100.0,
+        "invoice_number": 100.0,
+        "invoice_date": 100.0,
+        "supplier_name": 100.0,
+        "customer_name": 100.0,
+        "currency": 100.0,
+        "subtotal": 100.0,
+        "tax": 100.0,
+        "total": 100.0,
+        "line_items": 100.0
+      },
+      "scanned (hard)": {
+        "overall": 64.8,
+        "invoice_number": 83.3,
+        "invoice_date": 66.7,
+        "supplier_name": 83.3,
+        "customer_name": 100.0,
+        "currency": 50.0,
+        "subtotal": 66.7,
+        "tax": 66.7,
+        "total": 50.0,
+        "line_items": 16.7
+      },
+      "scanned (medium)": {
+        "overall": 98.4,
+        "invoice_number": 100.0,
+        "invoice_date": 100.0,
+        "supplier_name": 100.0,
+        "customer_name": 100.0,
+        "currency": 85.7,
+        "subtotal": 100.0,
+        "tax": 100.0,
+        "total": 100.0,
+        "line_items": 100.0
+      }
+    },
+    "invoice_exact_match_rate": 91.2,
+    "segmentation": {
+      "gt_invoices_in_batches": 15,
+      "predicted": 15,
+      "matched": 15,
+      "recall": 100.0,
+      "precision": 100.0
+    }
+  },
+  "reliability": {
+    "document_success_rate": 100.0,
+    "document_failure_rate": 0.0,
+    "failed_valid_documents": [],
+    "corrupt_files_rejected_cleanly": "4/4",
+    "needs_review_share": 49.5
+  },
+  "performance": {
+    "wall_clock_s_all_files": 1908.8,
+    "doc_seconds_mean": 40.08,
+    "doc_seconds_p50": 23.2,
+    "doc_seconds_p95": 55.27,
+    "seconds_per_page_mean": 36.74
+  },
+  "validation": {
+    "injected_error_docs": 8,
+    "detected": 7,
+    "error_detection_recall": 87.5,
+    "clean_docs": 53,
+    "false_arithmetic_flags": 7,
+    "false_flag_rate": 13.2,
+    "duplicate_resent_invoice_flagged": true
+  },
+  "cross_verification": {
+    "summary": {
+      "records": 162,
+      "pairs": 277,
+      "matches": 244,
+      "mismatches": 33,
+      "document_document_pairs": 52,
+      "document_register_pairs": 165,
+      "documents_missing_in_register": 46,
+      "register_rows_without_document": 0
+    },
+    "expected_register_mismatches": [
+      "INV108119",
+      "INV567950"
+    ],
+    "detected": [
+      "INV108119",
+      "INV567950"
+    ],
+    "recall": 100.0,
+    "unexpected_mismatch_pairs": 7,
+    "unexpected_examples": [
+      {
+        "invoice": "CG/2026/607020",
+        "diffs": [
+          {
+            "field": "tax",
+            "a": 60.0,
+            "b": 0.0,
+            "difference": 60.0
+          }
+        ]
+      },
+      {
+        "invoice": "CG/2026/607020",
+        "diffs": [
+          {
+            "field": "tax",
+            "a": 60.0,
+            "b": 0.0,
+            "difference": 60.0
+          },
+          {
+            "field": "line_items",
+            "a": "3 items / 3,439.41",
+            "b": "3 items / 10,982.01"
+          }
+        ]
+      },
+      {
+        "invoice": "CG/2026/607020",
+        "diffs": [
+          {
+            "field": "tax",
+            "a": 60.0,
+            "b": 0.0,
+            "difference": 60.0
+          }
+        ]
+      },
+      {
+        "invoice": "INV666226",
+        "diffs": [
+          {
+            "field": "line_items",
+            "a": "5 items / 891,647.33",
+            "b": "7 items / 14,360.26"
+          }
+        ]
+      },
+      {
+        "invoice": "INV576311",
+        "diffs": [
+          {
+            "field": "currency",
+            "a": "USD",
+            "b": "EUR"
+          }
+        ]
+      },
+      {
+        "invoice": "INV576311",
+        "diffs": [
+          {
+            "field": "currency",
+            "a": "USD",
+            "b": "EUR"
+          },
+          {
+            "field": "line_items",
+            "a": "1 items / 0.00",
+            "b": "2 items / 1,243.37"
+          }
+        ]
+      },
+      {
+        "invoice": "INV576311",
+        "diffs": [
+          {
+            "field": "currency",
+            "a": "USD",
+            "b": "EUR"
+          }
+        ]
+      }
+    ]
+  },
+  "documents": [
+    {
+      "file": "digital/inv_000.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 9592,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_001.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 14289,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_002.pdf",
+      "group": "digital PDF",
+      "status": "needs_review",
+      "processing_ms": 9877,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "CROSS_CHECK_MISMATCH"
+      ]
+    },
+    {
+      "file": "digital/inv_003.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 10851,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_004.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 21867,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_005.pdf",
+      "group": "digital PDF",
+      "status": "needs_review",
+      "processing_ms": 52127,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "CROSS_CHECK_MISMATCH",
+        "TOTAL_MISMATCH"
+      ]
+    },
+    {
+      "file": "digital/inv_006.pdf",
+      "group": "digital PDF",
+      "status": "needs_review",
+      "processing_ms": 51240,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "TOTAL_MISMATCH"
+      ]
+    },
+    {
+      "file": "digital/inv_007.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 31425,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_008.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 31812,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "CROSS_CHECK_MISMATCH"
+      ]
+    },
+    {
+      "file": "digital/inv_009.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 26589,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_010.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 26239,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_011.pdf",
+      "group": "digital PDF",
+      "status": "needs_review",
+      "processing_ms": 42458,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "CROSS_CHECK_MISMATCH",
+        "TOTAL_MISMATCH"
+      ]
+    },
+    {
+      "file": "digital/inv_012.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 16111,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_013.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 17446,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_014.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 14956,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "CROSS_CHECK_MISMATCH"
+      ]
+    },
+    {
+      "file": "digital/inv_015.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 23798,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_016.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 30932,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_017.pdf",
+      "group": "digital PDF",
+      "status": "needs_review",
+      "processing_ms": 29842,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE"
+      ]
+    },
+    {
+      "file": "digital/inv_018.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 31384,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_019.pdf",
+      "group": "digital PDF",
+      "status": "needs_review",
+      "processing_ms": 27566,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE"
+      ]
+    },
+    {
+      "file": "digital/inv_020.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 17194,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_021.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 23196,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_022.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 25936,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_023.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 22638,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_024.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 25546,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_025.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 22647,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_026.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 14574,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_027.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 14589,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_028.pdf",
+      "group": "digital PDF",
+      "status": "needs_review",
+      "processing_ms": 31179,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "TOTAL_MISMATCH"
+      ]
+    },
+    {
+      "file": "digital/inv_029.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 15192,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_030.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 22897,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_031.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 26347,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_032.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 17757,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_033.pdf",
+      "group": "digital PDF",
+      "status": "needs_review",
+      "processing_ms": 17775,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE"
+      ]
+    },
+    {
+      "file": "digital/inv_034.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 19550,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_035.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 22335,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_036.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 20110,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_037.pdf",
+      "group": "digital PDF",
+      "status": "needs_review",
+      "processing_ms": 14926,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE"
+      ]
+    },
+    {
+      "file": "digital/inv_038.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 12999,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": []
+    },
+    {
+      "file": "digital/inv_039.pdf",
+      "group": "digital PDF",
+      "status": "completed",
+      "processing_ms": 42045,
+      "pages": 1,
+      "error": null,
+      "field_errors": [
+        "line_items"
+      ],
+      "issues": [
+        "DERIVED_VALUE"
+      ]
+    },
+    {
+      "file": "scanned/scan_000_easy.png",
+      "group": "scanned (easy)",
+      "status": "needs_review",
+      "processing_ms": 36860,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DERIVED_VALUE",
+        "DUPLICATE_INVOICE"
+      ]
+    },
+    {
+      "file": "scanned/scan_001_medium.jpg",
+      "group": "scanned (medium)",
+      "status": "needs_review",
+      "processing_ms": 12955,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DUPLICATE_INVOICE",
+        "LINE_ITEM_MATH"
+      ]
+    },
+    {
+      "file": "scanned/scan_002_hard.tiff",
+      "group": "scanned (hard)",
+      "status": "needs_review",
+      "processing_ms": 13941,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "CROSS_CHECK_MISMATCH",
+        "DERIVED_VALUE",
+        "DUPLICATE_INVOICE",
+        "LOW_CONFIDENCE"
+      ]
+    },
+    {
+      "file": "scanned/scan_003_easy.pdf",
+      "group": "scanned (easy)",
+      "status": "needs_review",
+      "processing_ms": 50827,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DUPLICATE_INVOICE",
+        "OCR_ESCALATED"
+      ]
+    },
+    {
+      "file": "scanned/scan_004_medium.png",
+      "group": "scanned (medium)",
+      "status": "needs_review",
+      "processing_ms": 23066,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DUPLICATE_INVOICE",
+        "LINE_ITEM_MATH"
+      ]
+    },
+    {
+      "file": "scanned/scan_005_hard.jpg",
+      "group": "scanned (hard)",
+      "status": "needs_review",
+      "processing_ms": 30906,
+      "pages": 1,
+      "error": null,
+      "field_errors": [
+        "currency",
+        "invoice_date",
+        "line_items",
+        "tax",
+        "total"
+      ],
+      "issues": [
+        "CROSS_CHECK_MISMATCH",
+        "DUPLICATE_INVOICE",
+        "INCOMPLETE_LINE_ITEMS",
+        "LINE_ITEM_MATH",
+        "LOW_CONFIDENCE",
+        "MISSING_FIELD",
+        "SELF_CORRECTED",
+        "UNGROUNDED_VALUE",
+        "UNPARSEABLE_DATE"
+      ]
+    },
+    {
+      "file": "scanned/scan_006_easy.tiff",
+      "group": "scanned (easy)",
+      "status": "needs_review",
+      "processing_ms": 657006,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DERIVED_VALUE",
+        "DUPLICATE_INVOICE",
+        "TOTAL_MISMATCH"
+      ]
+    },
+    {
+      "file": "scanned/scan_007_medium.pdf",
+      "group": "scanned (medium)",
+      "status": "needs_review",
+      "processing_ms": 32034,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DUPLICATE_INVOICE",
+        "LINE_ITEM_MATH"
+      ]
+    },
+    {
+      "file": "scanned/scan_008_hard.png",
+      "group": "scanned (hard)",
+      "status": "needs_review",
+      "processing_ms": 55269,
+      "pages": 1,
+      "error": null,
+      "field_errors": [
+        "line_items",
+        "supplier_name"
+      ],
+      "issues": [
+        "CROSS_CHECK_MISMATCH",
+        "DUPLICATE_INVOICE",
+        "INCOMPLETE_LINE_ITEMS",
+        "LINE_ITEM_MATH",
+        "LOW_CONFIDENCE",
+        "UNGROUNDED_VALUE"
+      ]
+    },
+    {
+      "file": "scanned/scan_009_easy.jpg",
+      "group": "scanned (easy)",
+      "status": "needs_review",
+      "processing_ms": 24591,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DUPLICATE_INVOICE"
+      ]
+    },
+    {
+      "file": "scanned/scan_010_medium.tiff",
+      "group": "scanned (medium)",
+      "status": "needs_review",
+      "processing_ms": 47978,
+      "pages": 1,
+      "error": null,
+      "field_errors": [
+        "currency"
+      ],
+      "issues": [
+        "DUPLICATE_INVOICE",
+        "MISSING_FIELD",
+        "OCR_ESCALATED"
+      ]
+    },
+    {
+      "file": "scanned/scan_011_hard.pdf",
+      "group": "scanned (hard)",
+      "status": "needs_review",
+      "processing_ms": 7022,
+      "pages": 1,
+      "error": null,
+      "field_errors": [
+        "line_items",
+        "subtotal",
+        "tax",
+        "total"
+      ],
+      "issues": [
+        "CROSS_CHECK_MISMATCH",
+        "DUPLICATE_INVOICE",
+        "LINE_ITEMS_SUM_MISMATCH",
+        "LINE_ITEM_MATH",
+        "MISSING_FIELD",
+        "UNGROUNDED_VALUE"
+      ]
+    },
+    {
+      "file": "scanned/scan_012_easy.png",
+      "group": "scanned (easy)",
+      "status": "needs_review",
+      "processing_ms": 22062,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DUPLICATE_INVOICE",
+        "OCR_ESCALATED"
+      ]
+    },
+    {
+      "file": "scanned/scan_013_medium.jpg",
+      "group": "scanned (medium)",
+      "status": "needs_review",
+      "processing_ms": 8653,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DUPLICATE_INVOICE",
+        "LINE_ITEM_MATH",
+        "LOW_CONFIDENCE"
+      ]
+    },
+    {
+      "file": "scanned/scan_014_hard.tiff",
+      "group": "scanned (hard)",
+      "status": "needs_review",
+      "processing_ms": 558592,
+      "pages": 1,
+      "error": null,
+      "field_errors": [
+        "currency",
+        "line_items"
+      ],
+      "issues": [
+        "CROSS_CHECK_MISMATCH",
+        "DUPLICATE_INVOICE",
+        "LOW_CONFIDENCE",
+        "UNGROUNDED_VALUE"
+      ]
+    },
+    {
+      "file": "scanned/scan_015_easy.pdf",
+      "group": "scanned (easy)",
+      "status": "needs_review",
+      "processing_ms": 16652,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DUPLICATE_INVOICE",
+        "LINE_ITEM_MATH"
+      ]
+    },
+    {
+      "file": "scanned/scan_016_medium.png",
+      "group": "scanned (medium)",
+      "status": "needs_review",
+      "processing_ms": 15710,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DERIVED_VALUE",
+        "DUPLICATE_INVOICE"
+      ]
+    },
+    {
+      "file": "scanned/scan_017_hard.jpg",
+      "group": "scanned (hard)",
+      "status": "needs_review",
+      "processing_ms": 18001,
+      "pages": 1,
+      "error": null,
+      "field_errors": [
+        "currency",
+        "invoice_date",
+        "invoice_number",
+        "line_items",
+        "subtotal",
+        "total"
+      ],
+      "issues": [
+        "LINE_ITEM_MATH",
+        "LOW_CONFIDENCE",
+        "MISSING_FIELD",
+        "UNGROUNDED_VALUE",
+        "UNPARSEABLE_DATE"
+      ]
+    },
+    {
+      "file": "scanned/scan_018_easy.tiff",
+      "group": "scanned (easy)",
+      "status": "needs_review",
+      "processing_ms": 51947,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DUPLICATE_INVOICE",
+        "OCR_ESCALATED"
+      ]
+    },
+    {
+      "file": "scanned/scan_019_medium.pdf",
+      "group": "scanned (medium)",
+      "status": "needs_review",
+      "processing_ms": 23467,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "DERIVED_VALUE",
+        "DUPLICATE_INVOICE"
+      ]
+    },
+    {
+      "file": "multi/batch_0.pdf",
+      "group": "multi-invoice PDF",
+      "status": "needs_review",
+      "processing_ms": 87174,
+      "pages": 5,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "CROSS_CHECK_MISMATCH",
+        "DUPLICATE_INVOICE"
+      ]
+    },
+    {
+      "file": "multi/batch_1.pdf",
+      "group": "multi-invoice PDF",
+      "status": "needs_review",
+      "processing_ms": 168551,
+      "pages": 5,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "CROSS_CHECK_MISMATCH",
+        "DUPLICATE_INVOICE",
+        "TOTAL_MISMATCH"
+      ]
+    },
+    {
+      "file": "multi/batch_2.pdf",
+      "group": "multi-invoice PDF",
+      "status": "needs_review",
+      "processing_ms": 129713,
+      "pages": 5,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "CROSS_CHECK_MISMATCH",
+        "DUPLICATE_INVOICE",
+        "TOTAL_MISMATCH",
+        "VALUE_REPAIRED"
+      ]
+    },
+    {
+      "file": "digital/inv_003_resent.pdf",
+      "group": "digital PDF",
+      "status": "needs_review",
+      "processing_ms": 11597,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DUPLICATE_INVOICE"
+      ]
+    },
+    {
+      "file": "sheets/ap_register.xlsx",
+      "group": "spreadsheet",
+      "status": "needs_review",
+      "processing_ms": 2276,
+      "pages": 3,
+      "error": null,
+      "rows_extracted": 20,
+      "rows_expected": 20
+    },
+    {
+      "file": "sheets/ap_register.csv",
+      "group": "spreadsheet",
+      "status": "needs_review",
+      "processing_ms": 712,
+      "pages": 1,
+      "error": null,
+      "rows_extracted": 20,
+      "rows_expected": 20
+    },
+    {
+      "file": "sheets/ap_register_messy.csv",
+      "group": "spreadsheet",
+      "status": "needs_review",
+      "processing_ms": 703,
+      "pages": 1,
+      "error": null,
+      "rows_extracted": 20,
+      "rows_expected": 20
+    },
+    {
+      "file": "corrupt/truncated.pdf",
+      "group": "corrupt",
+      "status": "failed",
+      "processing_ms": 103,
+      "pages": null,
+      "error": "Corrupted or unreadable file: cannot open PDF: Failed to open file '/data/uploads/9e88a3e7-9334-4a6d-a35d-faea72b94391.pdf'."
+    },
+    {
+      "file": "corrupt/garbage.png",
+      "group": "corrupt",
+      "status": "failed",
+      "processing_ms": null,
+      "pages": null,
+      "error": "Rejected: unsupported or unrecognised file format"
+    },
+    {
+      "file": "corrupt/empty.csv",
+      "group": "corrupt",
+      "status": "failed",
+      "processing_ms": null,
+      "pages": null,
+      "error": "Rejected: empty file"
+    },
+    {
+      "file": "corrupt/not_really.xlsx",
+      "group": "corrupt",
+      "status": "failed",
+      "processing_ms": null,
+      "pages": null,
+      "error": "Rejected: unsupported or unrecognised file format"
+    },
+    {
+      "file": "public/public_000.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 21145,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DERIVED_VALUE",
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_001.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 22263,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DERIVED_VALUE",
+        "LOW_CONFIDENCE"
+      ]
+    },
+    {
+      "file": "public/public_002.png",
+      "group": "public (real-format scans)",
+      "status": "needs_review",
+      "processing_ms": 21114,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_003.png",
+      "group": "public (real-format scans)",
+      "status": "needs_review",
+      "processing_ms": 13035,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_004.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 28194,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_005.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 36430,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DERIVED_VALUE",
+        "LOW_CONFIDENCE"
+      ]
+    },
+    {
+      "file": "public/public_006.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 32247,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_007.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 19954,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_008.png",
+      "group": "public (real-format scans)",
+      "status": "needs_review",
+      "processing_ms": 15568,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_009.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 16718,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_010.png",
+      "group": "public (real-format scans)",
+      "status": "needs_review",
+      "processing_ms": 23202,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "LOW_CONFIDENCE"
+      ]
+    },
+    {
+      "file": "public/public_011.png",
+      "group": "public (real-format scans)",
+      "status": "needs_review",
+      "processing_ms": 25343,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_012.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 22705,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "LOW_CONFIDENCE"
+      ]
+    },
+    {
+      "file": "public/public_013.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 32963,
+      "pages": 1,
+      "error": null,
+      "field_errors": [
+        "line_items",
+        "total"
+      ],
+      "issues": [
+        "LOW_CONFIDENCE"
+      ]
+    },
+    {
+      "file": "public/public_014.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 27531,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "LOW_CONFIDENCE"
+      ]
+    },
+    {
+      "file": "public/public_015.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 15573,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_016.png",
+      "group": "public (real-format scans)",
+      "status": "needs_review",
+      "processing_ms": 27036,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_017.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 40010,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_018.png",
+      "group": "public (real-format scans)",
+      "status": "needs_review",
+      "processing_ms": 28086,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_019.png",
+      "group": "public (real-format scans)",
+      "status": "needs_review",
+      "processing_ms": 19623,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "LOW_CONFIDENCE"
+      ]
+    },
+    {
+      "file": "public/public_020.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 22647,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "LOW_CONFIDENCE"
+      ]
+    },
+    {
+      "file": "public/public_021.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 32660,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_022.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 32297,
+      "pages": 1,
+      "error": null,
+      "field_errors": [
+        "supplier_name"
+      ],
+      "issues": [
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_023.png",
+      "group": "public (real-format scans)",
+      "status": "completed",
+      "processing_ms": 29531,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "DERIVED_VALUE",
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    },
+    {
+      "file": "public/public_024.png",
+      "group": "public (real-format scans)",
+      "status": "needs_review",
+      "processing_ms": 31492,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "LOW_CONFIDENCE"
+      ]
+    },
+    {
+      "file": "public/public_025.png",
+      "group": "public (real-format scans)",
+      "status": "needs_review",
+      "processing_ms": 31613,
+      "pages": 1,
+      "error": null,
+      "field_errors": [],
+      "issues": [
+        "AMBIGUOUS_DATE",
+        "LOW_CONFIDENCE",
+        "OLD_DATE"
+      ]
+    }
+  ]
+}

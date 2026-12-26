@@ -1,0 +1,17 @@
+{
+  "qwen2.5:7b": {
+    "overall": 0.764,
+    "sec": 20.3,
+    "fields": {
+      "invoice_number": 1.0,
+      "invoice_date": 0.688,
+      "supplier_name": 1.0,
+      "customer_name": 1.0,
+      "currency": 0.917,
+      "subtotal": 0.062,
+      "tax": 0.688,
+      "total": 0.812,
+      "line_items": 0.75
+    }
+  }
+}

@@ -1,0 +1,512 @@
+{
+  "qwen2.5:7b": {
+    "field_acc": {
+      "invoice_number": 1.0,
+      "invoice_date": 0.667,
+      "supplier_name": 0.667,
+      "customer_name": 0.75,
+      "subtotal": 1.0,
+      "tax": 1.0,
+      "total": 1.0,
+      "currency": 1.0,
+      "line_items": 0.5
+    },
+    "overall": 0.837,
+    "sec_per_doc": 19.3,
+    "docs": [
+      {
+        "file": "inv_000.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "inv_001.pdf",
+        "q": "digital",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "invoice_date"
+        ]
+      },
+      {
+        "file": "inv_002.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "inv_003.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "scan_000_easy.png",
+        "q": "easy",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "line_items"
+        ]
+      },
+      {
+        "file": "scan_001_medium.jpg",
+        "q": "medium",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "invoice_date"
+        ]
+      },
+      {
+        "file": "scan_002_hard.tiff",
+        "q": "hard",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "scan_003_easy.pdf",
+        "q": "easy",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "line_items"
+        ]
+      },
+      {
+        "file": "000.png",
+        "q": "katanaml",
+        "ok": 5,
+        "n": 8,
+        "fail": [
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      },
+      {
+        "file": "001.png",
+        "q": "katanaml",
+        "ok": 6,
+        "n": 8,
+        "fail": [
+          "supplier_name",
+          "line_items"
+        ]
+      },
+      {
+        "file": "002.png",
+        "q": "katanaml",
+        "ok": 4,
+        "n": 8,
+        "fail": [
+          "invoice_date",
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      },
+      {
+        "file": "003.png",
+        "q": "katanaml",
+        "ok": 4,
+        "n": 8,
+        "fail": [
+          "invoice_date",
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      }
+    ]
+  },
+  "llama3.1:8b": {
+    "field_acc": {
+      "invoice_number": 1.0,
+      "invoice_date": 0.833,
+      "supplier_name": 0.667,
+      "customer_name": 0.667,
+      "subtotal": 1.0,
+      "tax": 1.0,
+      "total": 1.0,
+      "currency": 1.0,
+      "line_items": 0.417
+    },
+    "overall": 0.837,
+    "sec_per_doc": 20.2,
+    "docs": [
+      {
+        "file": "inv_000.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "inv_001.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "inv_002.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "inv_003.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "scan_000_easy.png",
+        "q": "easy",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "line_items"
+        ]
+      },
+      {
+        "file": "scan_001_medium.jpg",
+        "q": "medium",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "scan_002_hard.tiff",
+        "q": "hard",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "line_items"
+        ]
+      },
+      {
+        "file": "scan_003_easy.pdf",
+        "q": "easy",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "line_items"
+        ]
+      },
+      {
+        "file": "000.png",
+        "q": "katanaml",
+        "ok": 5,
+        "n": 8,
+        "fail": [
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      },
+      {
+        "file": "001.png",
+        "q": "katanaml",
+        "ok": 5,
+        "n": 8,
+        "fail": [
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      },
+      {
+        "file": "002.png",
+        "q": "katanaml",
+        "ok": 4,
+        "n": 8,
+        "fail": [
+          "invoice_date",
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      },
+      {
+        "file": "003.png",
+        "q": "katanaml",
+        "ok": 4,
+        "n": 8,
+        "fail": [
+          "invoice_date",
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      }
+    ]
+  },
+  "gemma2:9b": {
+    "field_acc": {
+      "invoice_number": 1.0,
+      "invoice_date": 0.833,
+      "supplier_name": 0.667,
+      "customer_name": 0.667,
+      "subtotal": 1.0,
+      "tax": 1.0,
+      "total": 1.0,
+      "currency": 1.0,
+      "line_items": 0.417
+    },
+    "overall": 0.837,
+    "sec_per_doc": 15.3,
+    "docs": [
+      {
+        "file": "inv_000.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "inv_001.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "inv_002.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "inv_003.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "scan_000_easy.png",
+        "q": "easy",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "line_items"
+        ]
+      },
+      {
+        "file": "scan_001_medium.jpg",
+        "q": "medium",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "scan_002_hard.tiff",
+        "q": "hard",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "line_items"
+        ]
+      },
+      {
+        "file": "scan_003_easy.pdf",
+        "q": "easy",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "line_items"
+        ]
+      },
+      {
+        "file": "000.png",
+        "q": "katanaml",
+        "ok": 5,
+        "n": 8,
+        "fail": [
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      },
+      {
+        "file": "001.png",
+        "q": "katanaml",
+        "ok": 5,
+        "n": 8,
+        "fail": [
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      },
+      {
+        "file": "002.png",
+        "q": "katanaml",
+        "ok": 4,
+        "n": 8,
+        "fail": [
+          "invoice_date",
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      },
+      {
+        "file": "003.png",
+        "q": "katanaml",
+        "ok": 4,
+        "n": 8,
+        "fail": [
+          "invoice_date",
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      }
+    ]
+  },
+  "mistral:7b": {
+    "field_acc": {
+      "invoice_number": 1.0,
+      "invoice_date": 0.667,
+      "supplier_name": 0.667,
+      "customer_name": 0.667,
+      "subtotal": 0.833,
+      "tax": 0.917,
+      "total": 0.917,
+      "currency": 1.0,
+      "line_items": 0.333
+    },
+    "overall": 0.769,
+    "sec_per_doc": 21.1,
+    "docs": [
+      {
+        "file": "inv_000.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "inv_001.pdf",
+        "q": "digital",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "invoice_date"
+        ]
+      },
+      {
+        "file": "inv_002.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "inv_003.pdf",
+        "q": "digital",
+        "ok": 9,
+        "n": 9,
+        "fail": []
+      },
+      {
+        "file": "scan_000_easy.png",
+        "q": "easy",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "line_items"
+        ]
+      },
+      {
+        "file": "scan_001_medium.jpg",
+        "q": "medium",
+        "ok": 7,
+        "n": 9,
+        "fail": [
+          "invoice_date",
+          "line_items"
+        ]
+      },
+      {
+        "file": "scan_002_hard.tiff",
+        "q": "hard",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "line_items"
+        ]
+      },
+      {
+        "file": "scan_003_easy.pdf",
+        "q": "easy",
+        "ok": 8,
+        "n": 9,
+        "fail": [
+          "line_items"
+        ]
+      },
+      {
+        "file": "000.png",
+        "q": "katanaml",
+        "ok": 5,
+        "n": 8,
+        "fail": [
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      },
+      {
+        "file": "001.png",
+        "q": "katanaml",
+        "ok": 5,
+        "n": 8,
+        "fail": [
+          "supplier_name",
+          "customer_name",
+          "line_items"
+        ]
+      },
+      {
+        "file": "002.png",
+        "q": "katanaml",
+        "ok": 1,
+        "n": 8,
+        "fail": [
+          "invoice_date",
+          "supplier_name",
+          "customer_name",
+          "subtotal",
+          "tax",
+          "total",
+          "line_items"
+        ]
+      },
+      {
+        "file": "003.png",
+        "q": "katanaml",
+        "ok": 3,
+        "n": 8,
+        "fail": [
+          "invoice_date",
+          "supplier_name",
+          "customer_name",
+          "subtotal",
+          "line_items"
+        ]
+      }
+    ]
+  }
+}

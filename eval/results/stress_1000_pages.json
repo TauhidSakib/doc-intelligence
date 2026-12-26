@@ -1,0 +1,24 @@
+{
+  "pages": 1000,
+  "invoices_in_pdf": 341,
+  "invoices_extracted": 341,
+  "invoices_matched": 341,
+  "segmentation_recall": 100.0,
+  "segmentation_precision": 100.0,
+  "field_accuracy_on_matched": 99.7,
+  "status": "needs_review",
+  "wall_clock_s": 4384.7,
+  "seconds_per_page": 4.385,
+  "stage_ms": {
+    "text extraction / OCR": 383105,
+    "segmentation": 22,
+    "AI extraction + validation": 3951789,
+    "embeddings": 48300
+  },
+  "page_methods": {
+    "text_layer": 896,
+    "tesseract": 100,
+    "rapidocr": 4
+  },
+  "needs_review": 64
+}
