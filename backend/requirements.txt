@@ -8,6 +8,7 @@ pydantic-settings==2.6.*
 celery[redis]==5.5.*
 kombu==5.5.*
 httpx==0.28.*
+anthropic==2.25.*
 pymupdf==1.25.*
 pytesseract==0.3.*
 rapidocr-onnxruntime==1.4.*

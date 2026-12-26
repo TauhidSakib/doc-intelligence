@@ -11,3 +11,4 @@ eval/dataset/
 .pytest_cache/
 .coverage
 *.tsbuildinfo
+eval/holdout/

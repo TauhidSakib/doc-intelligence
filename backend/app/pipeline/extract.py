@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from ..config import get_settings
-from ..llm.providers import LLMError, generate_json, llm_label
+from ..llm.providers import LLMError, generate_json, llm_label, split_model
 from .normalize import (
     detect_currency, norm_invoice_number, norm_name, normalize_currency, parse_amount, parse_date_ex, squash,
 )
@@ -219,6 +219,12 @@ def _normalise(raw: dict, text: str, prefer_mf: bool) -> tuple[dict, list[dict]]
     return f, notes
 
 
+def _nfilled(f: dict) -> int:
+    return sum(f.get(k) is not None for k in FIELDS) + sum(
+        sum(v is not None for k, v in li.items() if k in ("quantity", "unit_price", "amount"))
+        for li in f.get("line_items") or [])
+
+
 def _arith_problems(f: dict, tol: float = 0.02) -> list[str]:
     out = []
     sub, tax, tot = f.get("subtotal"), f.get("tax"), f.get("total")
@@ -229,6 +235,11 @@ def _arith_problems(f: dict, tol: float = 0.02) -> list[str]:
         out.append(f"line item amounts sum to {round(sum(amts), 2)} but subtotal is {sub}")
     if not amts and (sub is not None or tot is not None):
         out.append("no line items were extracted although the invoice has totals")
+    # quantity x unit price must equal the amount: catches misread quantities (OCR "25" -> "3")
+    for n, i in enumerate(f.get("line_items") or [], 1):
+        q, up, a = i.get("quantity"), i.get("unit_price"), i.get("amount")
+        if None not in (q, up, a) and abs(q * up - a) > max(tol, 0.005 * abs(a)):
+            out.append(f"line {n}: quantity {q} x unit price {up} = {round(q * up, 2)}, but amount is {a}")
     return out
 
 
@@ -239,7 +250,7 @@ def extract_invoice(text: str, ocr_conf: float | None = None, images: list[bytes
     rules_raw = rules_extract(text)
     # US-dollar documents usually print month-first; others day-first (used only for ambiguous dates)
     prefer_mf = (detect_currency(text) == "USD")
-    extractor = llm_label() if not model else f"{get_settings().llm_provider}:{model}"
+    extractor = llm_label() if not model else ":".join(split_model(model))
     notes: list[dict] = []
     user = "INVOICE TEXT:\n<<<\n" + text + "\n>>>"
     try:
@@ -267,7 +278,9 @@ def extract_invoice(text: str, ocr_conf: float | None = None, images: list[bytes
                     "Still copy values exactly as printed; if the document itself is inconsistent, keep the printed values."
                 raw2 = generate_json(SYSTEM_PROMPT, retry_user, SCHEMA, images=images, model=model)
                 f2, n2b = _normalise(raw2, text, prefer_mf)
-                if len(_arith_problems(f2)) < len(probs):
+                # a retry that "reconciles" by dropping a value would hide a real error: it must keep
+                # every field the first pass found
+                if len(_arith_problems(f2)) < len(probs) and _nfilled(f2) >= _nfilled(fields):
                     raw, fields, n2 = raw2, f2, n2b
                     notes.append({"code": "SELF_CORRECTED", "severity": "info", "field": None,
                                   "message": "Initial extraction did not reconcile (" + "; ".join(probs) +
@@ -351,9 +364,14 @@ def extract_invoice(text: str, ocr_conf: float | None = None, images: list[bytes
                           "message": f"Subtotal not labelled; total - tax = {cand:.2f}, which is printed in the document"})
     # Recover unreadable line amounts from printed qty x unit price, but ONLY if the result makes the
     # line items add up exactly to the printed subtotal (independent verification).
+    # A printed amount that disagrees with quantity x unit price is replaced only on OCR text (where it is
+    # probably a misread); on a digital text layer it is exactly what is printed, i.e. a real document
+    # error that must be flagged, never silently "fixed".
+    digital = ocr_conf >= 100
     missing = [li for li in kept if li["quantity"] is not None and li["unit_price"] is not None
                and round(abs(li["unit_price"]), 2) in nums
-               and (li["amount"] is None or abs(li["quantity"] * li["unit_price"] - li["amount"]) > 0.02)]
+               and (li["amount"] is None or (not digital and abs(li["quantity"] * li["unit_price"] - li["amount"]) > 0.02))]
+    replaced_printed = sum(li["amount"] is not None for li in missing)
     sub = fields.get("subtotal")
     if missing and sub is not None:
         derived = {id(li): round(li["quantity"] * li["unit_price"], 2) for li in missing}
@@ -363,9 +381,25 @@ def extract_invoice(text: str, ocr_conf: float | None = None, images: list[bytes
                 li["amount"] = derived[id(li)]
                 li["derived"] = True
             dropped = max(0, dropped - len(missing))
-            notes.append({"code": "DERIVED_VALUE", "severity": "info", "field": "line_items",
+            notes.append({"code": "DERIVED_VALUE", "severity": "warning" if replaced_printed else "info",
+                          "field": "line_items",
                           "message": f"{len(missing)} unreadable/misread line amount(s) recomputed as quantity × unit price; "
                                      f"verified: line items now sum exactly to the printed subtotal {sub:,.2f}"})
+    # Quantity unreadable (OCR turns a lone "1" into "T", "I" or "|"): amount / unit price, both printed,
+    # gives it exactly. Only whole numbers are accepted, and the value is marked as derived.
+    qfix = 0
+    for li in kept:
+        if li["quantity"] is None and li["unit_price"] and li["amount"] is not None \
+                and round(abs(li["unit_price"]), 2) in nums and round(abs(li["amount"]), 2) in nums:
+            r = li["amount"] / li["unit_price"]
+            if 1 <= round(r) <= 100000 and abs(r - round(r)) < 0.0005:
+                li["quantity"] = float(round(r))
+                li["derived"] = True
+                qfix += 1
+    if qfix:
+        notes.append({"code": "DERIVED_VALUE", "severity": "info", "field": "line_items",
+                      "message": f"{qfix} unreadable quantit{'y' if qfix == 1 else 'ies'} recomputed as amount ÷ unit price "
+                                 "(both printed; whole numbers only)"})
     if dropped:
         notes.append({"code": "UNGROUNDED_VALUE", "severity": "warning", "field": "line_items",
                       "message": f"{dropped} line-item amount(s) not found in text were removed"})

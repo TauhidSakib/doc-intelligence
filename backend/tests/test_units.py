@@ -440,3 +440,42 @@ def test_document_lock_blocks_duplicate_delivery(monkeypatch):
     with worker.document_lock("doc-1") as again:  # released after the first run ends
         assert again is True
     assert worker.celery_app.conf.broker_transport_options["visibility_timeout"] > worker.celery_app.conf.task_time_limit
+
+
+def test_vision_model_can_name_another_provider():
+    from app.llm.providers import split_model, _strict
+    assert split_model("anthropic:claude-opus-5-5") == ("anthropic", "claude-opus-5-5")
+    prov, name = split_model("qwen2.5vl:7b")          # an Ollama tag is not a provider prefix
+    assert name == "qwen2.5vl:7b" and prov != "qwen2.5vl"
+    s = _strict({"type": "object", "properties": {"a": {"type": "array", "items": {"type": "object", "properties": {}}}}})
+    assert s["additionalProperties"] is False and s["properties"]["a"]["items"]["additionalProperties"] is False
+
+
+def test_unreadable_quantity_recomputed_only_when_whole(monkeypatch):
+    items = [dict(GOOD["line_items"][0], quantity=None), GOOD["line_items"][1]]
+    monkeypatch.setattr(X, "generate_json", fake_llm(dict(GOOD, line_items=items)))
+    e = X.extract_invoice(TEXT, 95)
+    li = e.fields["line_items"][0]
+    assert li["quantity"] == 10 and li.get("derived")
+    assert any(n["code"] == "DERIVED_VALUE" and n["field"] == "line_items" for n in e.notes)
+
+
+def test_retry_that_drops_a_value_cannot_hide_a_mismatch(monkeypatch):
+    # first pass: printed totals do not reconcile; the "retry" reconciles only by dropping the subtotal
+    first = dict(GOOD, total="£275.00", subtotal="£250.00", tax="£35.00")
+    text = TEXT.replace("£25.00", "£35.00")
+    answers = iter([first, dict(first, subtotal=None)])
+    monkeypatch.setattr(X, "generate_json", lambda *a, **k: next(answers))
+    e = X.extract_invoice(text, 95)
+    assert e.fields["subtotal"] == 250.0
+    assert not any(n["code"] == "SELF_CORRECTED" for n in e.notes)
+
+
+def test_wrong_printed_line_amount_on_digital_pdf_is_flagged_not_fixed(monkeypatch):
+    # digital text layer: line 1 prints £135.00 although 10 x £12.50 = £125.00 (a real document error)
+    text = TEXT.replace("£125.00", "£135.00", 1)
+    items = [dict(GOOD["line_items"][0], amount="£135.00"), GOOD["line_items"][1]]
+    monkeypatch.setattr(X, "generate_json", fake_llm(dict(GOOD, line_items=items)))
+    e = X.extract_invoice(text, None)
+    assert e.fields["line_items"][0]["amount"] == 135.0
+    assert not any(n["code"] == "DERIVED_VALUE" for n in e.notes)

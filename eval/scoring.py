@@ -30,11 +30,32 @@ def money_match(pred, gt) -> bool:
     return pred is not None and abs(float(pred) - float(gt)) < 0.011
 
 
+def _f(x):
+    try:
+        return round(float(x), 2)
+    except (TypeError, ValueError):
+        return None
+
+
 def items_match(pred_items, gt_items) -> bool:
-    gt = sorted(round(float(i["amount"]), 2) for i in gt_items if i.get("amount") is not None)
-    alt = sorted(round(float(i.get("amount_alt", i["amount"])), 2) for i in gt_items if i.get("amount") is not None)
-    pr = sorted(round(float(i["amount"]), 2) for i in pred_items or [] if i.get("amount") is not None)
-    return pr == gt or pr == alt
+    """Every line's amount must match; where the ground truth has a quantity and unit price,
+    those must match too (a misread quantity is an extraction error even if the amount is right)."""
+    gt = sorted(_f(i["amount"]) for i in gt_items if i.get("amount") is not None)
+    alt = sorted(_f(i.get("amount_alt", i["amount"])) for i in gt_items if i.get("amount") is not None)
+    pr = sorted(_f(i["amount"]) for i in pred_items or [] if i.get("amount") is not None)
+    if not (pr == gt or pr == alt):
+        return False
+    by_amt = {}
+    for i in pred_items or []:
+        by_amt.setdefault(_f(i.get("amount")), []).append(i)
+    for g in gt_items:
+        if g.get("quantity") is None or g.get("unit_price") is None:
+            continue
+        cands = by_amt.get(_f(g["amount"])) or by_amt.get(_f(g.get("amount_alt", g["amount"]))) or []
+        if not any(_f(c.get("quantity")) == _f(g["quantity"]) and _f(c.get("unit_price")) == _f(g["unit_price"])
+                   for c in cands):
+            return False
+    return True
 
 
 def score_invoice(pred: dict, gt: dict) -> dict[str, bool]:

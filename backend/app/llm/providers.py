@@ -45,8 +45,7 @@ def generate_json(system: str, user: str, schema: dict, name: str = "invoice",
                   images: list[bytes] | None = None, model: str | None = None) -> dict:
     """images: optional PNG bytes (page renders) for vision-capable models."""
     s = get_settings()
-    p = s.llm_provider.lower()
-    model = model or s.llm_model
+    p, model = split_model(model)
     timeout = httpx.Timeout(s.llm_timeout_s, connect=10)
     b64 = [base64.b64encode(i).decode() for i in images or []]
 
@@ -74,19 +73,7 @@ def generate_json(system: str, user: str, schema: dict, name: str = "invoice",
             return json.loads(r.json()["choices"][0]["message"]["content"])
     elif p == "anthropic":
         def call():
-            content = [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": x}}
-                       for x in b64] + [{"type": "text", "text": user}]
-            r = httpx.post("https://api.anthropic.com/v1/messages", timeout=timeout, headers={
-                "x-api-key": s.llm_api_key, "anthropic-version": "2023-06-01"}, json={
-                "model": model, "max_tokens": 4096, "temperature": 0, "system": system,
-                "tools": [{"name": name, "description": "Record the extracted data", "input_schema": schema}],
-                "tool_choice": {"type": "tool", "name": name},
-                "messages": [{"role": "user", "content": content}]})
-            r.raise_for_status()
-            for block in r.json()["content"]:
-                if block.get("type") == "tool_use":
-                    return block["input"]
-            raise LLMError("no tool_use block in response")
+            return _anthropic_json(system, user, schema, b64, model, s)
     elif p == "gemini":
         def call():
             parts = [{"text": user}] + [{"inline_data": {"mime_type": "image/png", "data": x}} for x in b64]
@@ -102,6 +89,65 @@ def generate_json(system: str, user: str, schema: dict, name: str = "invoice",
     else:
         raise LLMError(f"LLM provider '{p}' disabled or unknown")
     return _retry(call)
+
+
+KNOWN_PROVIDERS = ("ollama", "openai", "anthropic", "gemini")
+
+
+def split_model(model: str | None) -> tuple[str, str]:
+    """'anthropic:claude-opus-5-5' -> ('anthropic', 'claude-opus-5-5'); a bare name (including
+    Ollama tags such as 'qwen2.5vl:7b') uses the configured provider. Lets the hard-scan vision
+    fallback use a different provider from the main text model."""
+    s = get_settings()
+    if model and ":" in model and model.split(":", 1)[0].lower() in KNOWN_PROVIDERS:
+        prov, name = model.split(":", 1)
+        return prov.lower(), name
+    return s.llm_provider.lower(), model or s.llm_model
+
+
+def _strict(schema: dict) -> dict:
+    """Structured outputs need every object closed (additionalProperties: false)."""
+    if isinstance(schema, dict):
+        out = {k: _strict(v) for k, v in schema.items()}
+        if out.get("type") == "object":
+            out["additionalProperties"] = False
+        return out
+    if isinstance(schema, list):
+        return [_strict(x) for x in schema]
+    return schema
+
+
+_anthropic_client = None
+
+
+def _anthropic_json(system, user, schema, b64, model, s) -> dict:
+    """Claude via the official SDK with structured outputs (JSON guaranteed to match the schema).
+    Refusals fall back server-side to another model; the SDK retries transient errors."""
+    global _anthropic_client
+    import anthropic
+    if _anthropic_client is None:
+        # an explicit key wins; otherwise the SDK finds ANTHROPIC_API_KEY or an `ant auth login` profile
+        _anthropic_client = anthropic.Anthropic(api_key=s.anthropic_api_key or s.llm_api_key or None,
+                                                timeout=float(s.llm_timeout_s), max_retries=3)
+    content = [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": x}}
+               for x in b64] + [{"type": "text", "text": user}]
+    try:
+        r = _anthropic_client.beta.messages.create(
+            model=model, max_tokens=16000, system=system,
+            betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+            output_config={"effort": s.anthropic_effort,
+                           "format": {"type": "json_schema", "schema": _strict(schema)}},
+            messages=[{"role": "user", "content": content}])
+    except anthropic.APIStatusError as e:   # 4xx/5xx after the SDK's own retries
+        raise LLMError(f"anthropic {e.status_code}: {e.message}") from e
+    except anthropic.APIConnectionError as e:
+        raise LLMError(f"anthropic connection error: {e}") from e
+    if r.stop_reason == "refusal":
+        raise LLMError("anthropic refused the request")
+    text = next((b.text for b in r.content if b.type == "text"), None)
+    if not text:
+        raise LLMError(f"anthropic returned no text (stop_reason={r.stop_reason})")
+    return json.loads(text)
 
 
 def llm_label() -> str:

@@ -86,6 +86,7 @@ def main():
     ap.add_argument("--key", default="change-me-dev-key")
     ap.add_argument("--dataset", default=str(ROOT / "dataset"))
     ap.add_argument("--timeout", type=int, default=7200)
+    ap.add_argument("--out", default=str(ROOT / "results"), help="where report.json / REPORT.md go")
     a = ap.parse_args()
     H = {"X-API-Key": a.key}
     ds = Path(a.dataset)
@@ -233,7 +234,7 @@ def main():
                                "unexpected_examples": [{"invoice": p["a"]["invoice_number"], "diffs": p["differences"]} for p in unexpected[:10]]},
         "documents": docs_out,
     }
-    out = ROOT / "results"
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     out.mkdir(exist_ok=True)
     (out / "report.json").write_text(json.dumps(report, indent=2, default=str))
     (out / "REPORT.md").write_text(render_md(report))

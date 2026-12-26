@@ -274,7 +274,8 @@ def _process_paged(db: Session, doc: Document):
                                        model=settings.vision_model)
                 if not any(n["code"] == "LLM_UNAVAILABLE" for n in ext3.notes):
                     p_old, p_new = len(_arith_problems(ext.fields)), len(_arith_problems(ext3.fields))
-                    if p_new < p_old or (p_new == p_old and _filled(ext3) > _filled(ext)):
+                    # never accept a re-read that "reconciles" by losing values (would hide a real error)
+                    if (p_new < p_old and _filled(ext3) >= _filled(ext)) or (p_new == p_old and _filled(ext3) > _filled(ext)):
                         ext3.notes.append({"code": "VISION_FALLBACK", "severity": "info", "field": None,
                                            "message": f"Low-quality scan: re-read with vision model {settings.vision_model} "
                                                       "(page image + OCR text), which gave a more complete/consistent result"})

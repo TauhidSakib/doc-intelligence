@@ -154,3 +154,30 @@ Redis's 1-hour visibility timeout, was delivered a second time, and the duplicat
 results (only 95 of 341 invoices survived, segmentation recall 27.9 %). With a longer visibility
 timeout and a per-document lock, the rerun found all 341 invoices (precision and recall 100 %),
 extracted 99.7 % of fields correctly and took 4.4 s per page on a laptop.
+
+### Stricter scoring, a held-out set, and three honesty fixes
+
+Reviewing the 7 "false" arithmetic flags showed that 5 of them were **correct**: OCR had misread a
+quantity (25 read as "3"), and the validator caught it. The scorer only compared line amounts, so it
+missed the error. Line items are now scored on amount, quantity and unit price together. Three
+changes followed:
+
+| Change | Why |
+|---|---|
+| quantity × unit price ≠ amount counts as an arithmetic problem | triggers the self-correction retry, OCR escalation and vision re-read for misread quantities |
+| a retry or vision re-read is kept only if it loses no values | a re-read could "reconcile" by dropping a total, hiding a genuine error (injected-error detection had fallen to 5/8) |
+| on a digital text layer a printed line amount is never replaced | a wrong amount there is a real document error to flag, not an OCR misread to fix |
+| unreadable quantity = amount ÷ unit price, whole numbers only, marked as derived | OCR turns a lone "1" into "T" |
+
+Then a **held-out set** (71 files, seed 2027, never looked at while tuning) was evaluated:
+
+| Metric | Development | Held-out |
+|---|---|---|
+| Field-level accuracy | 97.2 % | 96.3 % |
+| Invoices with every field correct | 86.3 % | 84.2 % |
+| Digital PDFs | 100 % | 100 % |
+| Injected errors caught | 6/8 | 3/3 |
+| False arithmetic flags | 5.7 % (was 13.2 %) | 3.4 % |
+
+The gap is under one point. The two injected errors still missed are on hard scans, where the
+values themselves are unreadable.

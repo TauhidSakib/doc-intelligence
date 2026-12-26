@@ -29,7 +29,9 @@ class Settings(BaseSettings):
     llm_max_input_chars: int = 24000             # longer segments are windowed
     # vision-language fallback for hard scans: page image + OCR text, only when OCR confidence is low
     # or the totals still don't reconcile. "" disables it. Ollama: qwen2.5vl:7b; cloud: same as llm_model.
-    vision_model: str = ""
+    vision_model: str = ""                       # may name another provider: "anthropic:claude-opus-5-5"
+    anthropic_api_key: str = ""                  # or ANTHROPIC_API_KEY / `ant auth login`
+    anthropic_effort: str = "low"                # verbatim copying needs little reasoning
     vision_ocr_conf_threshold: float = 75.0
 
     # embeddings: provider = fastembed (in-process ONNX, default) | ollama | openai | hash (offline fallback)

@@ -6,27 +6,33 @@ arithmetic, detects duplicates, **cross-verifies PDF↔PDF and PDF↔Excel**, se
 review queue and makes everything searchable by keyword and by meaning, through a REST API and a web UI.
 
 <!-- RESULTS:START -->
-**Measured end-to-end through the running API** on 97 files / 102 invoices (synthetic with exact ground truth,
-plus a public real-format invoice set). Local LLM `qwen2.5:7b`, no cloud calls. Full report: [eval/results/REPORT.md](eval/results/REPORT.md).
+**Measured end-to-end through the running API**, local LLM `qwen2.5:7b`, no cloud calls. Two sets:
+the **development set** (97 files / 102 invoices: synthetic with exact ground truth plus a public
+real-format invoice set) and a **held-out set** (71 files generated with a different seed, never used
+while tuning). A line item counts as correct only if its amount, quantity *and* unit price all match.
+Reports: [development](eval/results/REPORT.md) · [held-out](eval/results/holdout/REPORT.md).
 
-| Metric | Result |
-|---|---|
-| Field-level extraction accuracy | **97.3 %** |
-| Invoices with every field correct | **91.2 %** |
-| Digital PDFs · multi-invoice PDFs · easy scans · medium scans | 99.7 % · 100 % · 100 % · 98.4 % |
-| Public real-format invoices | 98.6 % |
-| Document success rate · corrupt files rejected cleanly | 100 % · 4/4 |
-| PDF↔Excel mismatches detected · re-sent duplicate flagged | 2/2 · yes |
-| Multi-invoice PDF segmentation (precision · recall) | 100 % · 100 % |
-| Injected arithmetic errors caught | 7/8 |
-| Processing time per document (p50 · p95, laptop, local LLM) | 23 s · 55 s |
-| 1000-page PDF stress test (341 invoices, 30 % scanned pages) | 341/341 found · 99.7 % fields correct · 4.4 s/page |
-| Automated tests | 95 passing |
+| Metric | Development | Held-out |
+|---|---|---|
+| Field-level extraction accuracy | **97.2 %** | **96.3 %** |
+| Invoices with every field correct | 86.3 % | 84.2 % |
+| Digital PDFs · multi-invoice PDFs | 100 % · 100 % | 100 % · 100 % |
+| Easy · medium · hard scans | 100 % · 98.4 % · 70.4 % | 95.2 % · 93.7 % · 66.7 % |
+| Public real-format invoices | 98.6 % | n/a |
+| Injected arithmetic errors caught | 6/8 | 3/3 |
+| False arithmetic flags on clean invoices | 5.7 % | 3.4 % |
+| Document success rate · corrupt files rejected cleanly | 100 % · 4/4 | 100 % · 4/4 |
+| PDF↔Excel mismatches detected · re-sent duplicate flagged | 2/2 · yes | 2/2 · yes |
+| Multi-invoice PDF segmentation (precision · recall) | 100 % · 100 % | 100 % · 100 % |
+| Processing time per document (p50, laptop, local LLM) | 26 s | 24 s |
+| 1000-page PDF stress test (341 invoices, 30 % scanned) | 341/341 found · 99.7 % fields correct · 4.4 s/page | |
+| Automated tests | 99 passing | |
 
-Error analysis between the first and final evaluation raised field accuracy from 94.1 % to 97.3 % and
-fully-correct invoices from 74.5 % to 91.2 % (see [RESEARCH.md §6](docs/RESEARCH.md#6-from-the-first-to-the-final-evaluation)).
-Hard, heavily degraded scans remain the weak spot (64.8 %), and those records go to the review queue
-rather than through as fact.
+The held-out score is within one point of the development score, so the fixes generalise rather than
+fit the development files ([RESEARCH.md §6](docs/RESEARCH.md#6-from-the-first-to-the-final-evaluation)).
+Hard, heavily degraded scans remain the weak spot; those records go to the review queue rather than
+through as fact, and the optional Claude vision re-read (`VISION_MODEL=anthropic:claude-opus-5-5`)
+targets exactly them.
 <!-- RESULTS:END -->
 
 **Contents:** [Quick start](#quick-start) · [What it does](#what-it-does-mapped-to-the-assignment) ·
@@ -56,10 +62,13 @@ docker compose up -d --build
 
 **Use a cloud LLM instead** (no Ollama needed), in `.env`:
 ```bash
-LLM_PROVIDER=anthropic  LLM_MODEL=claude-haiku-5-5   LLM_API_KEY=sk-ant-...
+LLM_PROVIDER=anthropic  LLM_MODEL=claude-opus-5-5    LLM_API_KEY=sk-ant-...
 LLM_PROVIDER=openai     LLM_MODEL=gpt-4o-mini        LLM_API_KEY=sk-...
 LLM_PROVIDER=gemini     LLM_MODEL=gemini-2.5-flash   LLM_API_KEY=...
 ```
+
+**Hybrid:** keep extraction local and send only the hard scans to Claude's vision model:
+`VISION_MODEL=anthropic:claude-opus-5-5` plus `ANTHROPIC_API_KEY=sk-ant-...`.
 
 Try it with the labelled sample data: `make dataset`, then drag files from `eval/dataset/` onto the UI.
 
@@ -74,7 +83,7 @@ Try it with the labelled sample data: `make dataset`, then drag files from `eval
 | **4. Backend API** | FastAPI. Upload (202 + background job), status/progress, results JSON, pages, original file, search, manual corrections (re-validated and audited), approve, dismiss issue, reprocess one, **reprocess all failed**, review queue, cross-verification, stats, CSV export. Celery + Redis workers with acks-late and retry/backoff, horizontally scalable. |
 | **5. Database & search** | PostgreSQL 16: documents, pages, invoices, validation_issues, corrections (audit), processing_events (history). **Keyword**: full-text `tsvector`/GIN + trigram fuzzy + structured filters (supplier, customer, currency, status, date range, amount range). **Semantic**: pgvector HNSW over embeddings of invoice summaries and page text. **Hybrid**: reciprocal rank fusion. |
 | **6. Frontend** | Next.js, a dense operations-tool layout (sidebar, sortable tables, keyboard focus, loading, empty and error states, reduced-motion support). Multi-file drag-and-drop upload, live pipeline status, document viewer (rendered original pages, OCR text, JSON, processing log), editable fields with per-field confidence and line items, validation issues, save/approve, review queue, search with filters and highlighted snippets, cross-verification report, retry failed, CSV export. The API key stays server-side behind a backend-for-frontend proxy. |
-| **7. Tests & evaluation** | 95 automated tests (unit and API integration against real Postgres): processing, OCR, spreadsheets, extraction (grounding, fallback, retry), validation, cross-checks, API endpoints and failure scenarios. End-to-end evaluation **through the running system** on a labelled dataset (synthetic with exact ground truth plus a **public** invoice dataset), plus a **1000-page PDF** stress test. Results: [eval/results/REPORT.md](eval/results/REPORT.md). |
+| **7. Tests & evaluation** | 99 automated tests (unit and API integration against real Postgres): processing, OCR, spreadsheets, extraction (grounding, fallback, retry), validation, cross-checks, API endpoints and failure scenarios. End-to-end evaluation **through the running system** on a labelled dataset (synthetic with exact ground truth plus a **public** invoice dataset), plus a **1000-page PDF** stress test. Results: [eval/results/REPORT.md](eval/results/REPORT.md). |
 
 ## How the approach was chosen
 
