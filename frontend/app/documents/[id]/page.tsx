@@ -3,6 +3,7 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { IconRefresh } from "@/components/Icons";
 import InvoiceEditor from "@/components/InvoiceEditor";
+import { PipelineSteps } from "@/components/Motion";
 import { fmtDuration, Status } from "@/components/ui";
 import { api, bytes, DocDetail, Invoice, money, Page } from "@/lib/api";
 
@@ -48,7 +49,7 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
       <header className="head">
         <div className="grow">
           <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Documents</Link><span aria-hidden>/</span><span>{doc.original_name}</span></nav>
-          <div className="row" style={{ gap: "var(--s2)" }}><h1 style={{ overflowWrap: "anywhere" }}>{doc.original_name}</h1><Status s={doc.status} /></div>
+          <div className="row" style={{ gap: "var(--s2)" }}><h1 style={{ overflowWrap: "anywhere" }}>{doc.original_name}</h1><Status key={doc.status} s={doc.status} /></div>
           <dl className="meta">
             <div><dt>Type</dt><dd>{doc.file_type}</dd></div>
             <div><dt>Size</dt><dd>{bytes(doc.size_bytes)}</dd></div>
@@ -62,8 +63,9 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
       </header>
 
       {live && <div className="notice" role="status"><div className="grow">
+        <PipelineSteps stage={doc.stage} label={doc.original_name} />
         <div className="row"><Status s="processing" /><span>{doc.stage}</span><div className="spacer" /><span className="mono">{Math.round(doc.progress * 100)}%</span></div>
-        <div className="bar" style={{ width: "100%" }}><div style={{ transform: `scaleX(${Math.max(0.04, doc.progress)})` }} /></div>
+        <div className="bar live" style={{ width: "100%" }}><div style={{ transform: `scaleX(${Math.max(0.04, doc.progress)})` }} /></div>
       </div></div>}
       {doc.error && <div className="notice err" role="alert"><div className="grow"><b>Processing failed.</b> {doc.error} Use Reprocess after fixing the file, or delete it.</div></div>}
 

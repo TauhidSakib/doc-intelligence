@@ -331,3 +331,90 @@ mark { background: oklch(92% 0.09 95); color: var(--ink); border-radius: 2px; pa
   .hide-sm { display: none; }
   .side nav .lbl { display: none; }
 }
+
+/* ---------- motion ----------
+ * Motion explains state: where a document is in the pipeline, what just changed, what needs a look.
+ * Short (≤ 700 ms), ease-out, transform/opacity only, and none of it runs under prefers-reduced-motion. */
+:root { --ease-out: cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* pipeline tracker (static styles; the pulse is in the motion block) */
+.steps { list-style: none; display: flex; gap: 0; margin: 8px 0 2px; padding: 0; font-size: 11.5px; color: var(--muted); }
+.steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 50px; }
+.steps li i { position: relative; z-index: 1; width: 9px; height: 9px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong); transition: background-color var(--t-mid) ease-out, box-shadow var(--t-mid) ease-out; }
+.steps li + li::before { content: ""; position: absolute; top: 4px; right: 50%; width: 100%; height: 1.5px; background: var(--line-strong); }
+.steps li.done i { background: var(--ok); box-shadow: none; }
+.steps li.done + li::before, .steps li.done::before { background: var(--ok); }
+.steps li.now i { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
+.steps li.now span { color: var(--accent); font-weight: 600; }
+.steps li.done span { color: var(--ink); }
+.notice .steps { margin: 0 0 var(--s2); }
+
+/* 3D document stack (empty state) */
+.stack3d { --rx: 8deg; --ry: -16deg; width: 168px; height: 150px; margin: 0 auto var(--s3); perspective: 700px; }
+.stack3d-rig { position: relative; width: 112px; height: 140px; margin: 0 auto; transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 500ms var(--ease-out); }
+.paper { position: absolute; inset: 0; border-radius: 6px; background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong), 0 14px 30px oklch(22% 0.014 258 / 0.12); }
+.paper.p3 { transform: translateZ(-36px) translate(14px, -12px); opacity: 0.7; }
+.paper.p2 { transform: translateZ(-18px) translate(7px, -6px); opacity: 0.85; }
+.paper.p1 { padding: 14px 12px; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
+.paper .ln { display: block; height: 5px; border-radius: 3px; background: var(--line-strong); }
+.paper .ln.ink { background: var(--muted); height: 6px; }
+.paper .w40 { width: 40%; } .paper .w25 { width: 25%; } .paper .w15 { width: 18%; }
+.paper .rows { display: grid; gap: 7px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.paper .rows > div, .paper .tot { display: flex; justify-content: space-between; gap: 8px; }
+.paper .tot { margin-top: auto; padding-top: 7px; border-top: 1px solid var(--line-strong); }
+.paper .ln.bad { background: var(--err); }
+.paper .flag { position: absolute; right: 6px; bottom: 20px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  font: 600 12px/1 var(--font-mono); color: var(--accent-ink); background: var(--err); transform: translateZ(10px); }
+.paper .beam { position: absolute; left: 0; right: 0; top: 0; height: 26px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, oklch(48% 0.15 258 / 0.16) 70%, oklch(48% 0.15 258 / 0.55) 100%); opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* page content eases in on each route; children stagger slightly */
+  main > * { animation: enter 420ms var(--ease-out) both; }
+  main > *:nth-child(2) { animation-delay: 40ms; } main > *:nth-child(3) { animation-delay: 80ms; }
+  main > *:nth-child(4) { animation-delay: 120ms; } main > *:nth-child(n+5) { animation-delay: 160ms; }
+  @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+
+  /* table rows arrive in sequence; polling re-renders keep the same keys, so this runs once per row */
+  tbody tr { animation: enter 360ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 28ms + 120ms); }
+
+  /* status label pops when it changes (it is keyed by status) */
+  .status { animation: pop 320ms var(--ease-out); }
+  @keyframes pop { from { transform: scale(0.86); opacity: 0.3; } }
+
+  /* pipeline ledger segments grow from the left on load */
+  .ledger-bar > span { animation: grow 800ms var(--ease-out) both; transform-origin: left; }
+  @keyframes grow { from { transform: scaleX(0); } }
+
+  /* live progress: a light sweep across the bar, and the current step breathes */
+  .is-live .bar > div, .bar.live > div { position: relative; overflow: hidden; }
+  .is-live .bar > div::after, .bar.live > div::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, oklch(100% 0 0 / 0.55), transparent); animation: sweep 1.3s ease-in-out infinite; }
+  @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  .steps li.now i { animation: breathe 1.4s ease-in-out infinite; }
+  @keyframes breathe { 50% { box-shadow: 0 0 0 6px oklch(48% 0.15 258 / 0); } 0%, 100% { box-shadow: 0 0 0 2px oklch(48% 0.15 258 / 0.35); } }
+  .steps li.done i { animation: pop 300ms var(--ease-out); }
+
+  /* buttons and drop zone: small physical feedback */
+  .btn.primary:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 4px 14px oklch(48% 0.15 258 / 0.25); }
+  .drop { transition: background-color var(--t-fast) ease-out, border-color var(--t-fast) ease-out, transform var(--t-mid) var(--ease-out); }
+  .drop.over { transform: scale(1.006); }
+  .drop.over svg, .drop.busy svg { animation: bob 900ms ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+
+  /* review: open issues slide in, a flagged field pulses twice to draw the eye, then rests */
+  .issues li { animation: enter 360ms var(--ease-out) both; }
+  .issues li:nth-child(2) { animation-delay: 50ms; } .issues li:nth-child(3) { animation-delay: 100ms; } .issues li:nth-child(n+4) { animation-delay: 150ms; }
+  .fld input.flag { animation: attention 1.1s ease-out 400ms 2; }
+  @keyframes attention { 0% { box-shadow: 0 0 0 0 oklch(50% 0.17 25 / 0.45); } 100% { box-shadow: 0 0 0 7px oklch(50% 0.17 25 / 0); } }
+  .notice, .toast { animation: enter 260ms var(--ease-out) both; }
+
+  /* 3D stack: gentle float, scan beam reads the front page, then the wrong total is flagged */
+  .stack3d-rig { animation: float 5s ease-in-out infinite; }
+  @keyframes float { 50% { translate: 0 -5px; } }
+  .paper .beam { animation: scan 3.2s var(--ease-out) infinite; }
+  @keyframes scan { 0% { transform: translateY(-30px); opacity: 0; } 10% { opacity: 1; } 70% { transform: translateY(132px); opacity: 1; } 78%, 100% { transform: translateY(132px); opacity: 0; } }
+  .paper .flag { animation: flagin 3.2s var(--ease-out) infinite; }
+  @keyframes flagin { 0%, 62% { transform: translateZ(10px) scale(0); } 72% { transform: translateZ(10px) scale(1.15); } 80%, 94% { transform: translateZ(10px) scale(1); } 100% { transform: translateZ(10px) scale(0); } }
+}

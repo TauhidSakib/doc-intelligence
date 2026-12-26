@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconDownload, IconRefresh, IconTrash, IconUpload, IconX } from "@/components/Icons";
+import { CountUp, DocStack, PipelineSteps } from "@/components/Motion";
 import { fmtDuration, SkeletonRows, Sort, SortTh, Status } from "@/components/ui";
 import { api, bytes, Doc, Stats } from "@/lib/api";
 
@@ -115,15 +116,15 @@ export default function Documents() {
           {segs.map(([k, l, n]) => <span key={l}><i className={k} />{l} <b>{stats ? n : "–"}</b></span>)}
         </div>
         <dl className="metrics">
-          <div><dt>Documents</dt><dd>{stats ? total : "–"}</dd></div>
-          <div><dt>Pages read</dt><dd>{stats ? (stats.extra.pages ?? 0).toLocaleString() : "–"}</dd></div>
-          <div><dt>Invoices extracted</dt><dd>{stats ? stats.invoices.toLocaleString() : "–"}</dd></div>
-          <div><dt>Passed without review</dt><dd>{straight ?? "–"}<small>{straight ? "%" : ""}</small></dd></div>
-          <div><dt>Mean time per document</dt><dd>{stats?.avg_processing_ms ? (stats.avg_processing_ms / 1000).toFixed(1) : "–"}<small>{stats?.avg_processing_ms ? "s" : ""}</small></dd></div>
+          <div><dt>Documents</dt><dd>{stats ? <CountUp value={total} /> : "–"}</dd></div>
+          <div><dt>Pages read</dt><dd>{stats ? <CountUp value={stats.extra.pages ?? 0} /> : "–"}</dd></div>
+          <div><dt>Invoices extracted</dt><dd>{stats ? <CountUp value={stats.invoices} /> : "–"}</dd></div>
+          <div><dt>Passed without review</dt><dd>{straight ? <CountUp value={Number(straight)} decimals={1} /> : "–"}<small>{straight ? "%" : ""}</small></dd></div>
+          <div><dt>Mean time per document</dt><dd>{stats?.avg_processing_ms ? <CountUp value={stats.avg_processing_ms / 1000} decimals={1} /> : "–"}<small>{stats?.avg_processing_ms ? "s" : ""}</small></dd></div>
         </dl>
       </section>
 
-      <div className={`drop ${over ? "over" : ""}`}
+      <div className={`drop ${over ? "over" : ""} ${busy ? "busy" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); upload(e.dataTransfer.files); }}>
         <input ref={input} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
@@ -162,18 +163,18 @@ export default function Documents() {
           </tr></thead>
           <tbody>
             {!docs && !err && <SkeletonRows cols={8} />}
-            {shown.map((d) => {
+            {shown.map((d, i) => {
               const live = d.status === "processing" || d.status === "queued";
               return (
-                <tr key={d.id}>
+                <tr key={d.id} className={live ? "is-live" : undefined} style={{ ["--i" as string]: Math.min(i, 14) }}>
                   <td style={{ maxWidth: 420 }}>
                     <Link href={`/documents/${d.id}`} className="name">{d.original_name}</Link>
                     <div className="sub-line"><span className="tag">.{ext(d)}</span> {bytes(d.size_bytes)}{d.duplicate_of ? ", identical file seen before" : ""}</div>
                     {d.error && <div className="sub-line err-text">{d.error}</div>}
                   </td>
                   <td>
-                    <Status s={d.status} />
-                    {live && <><div className="bar" role="progressbar" aria-valuenow={Math.round(d.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Progress for ${d.original_name}`}><div style={{ transform: `scaleX(${Math.max(0.04, d.progress)})` }} /></div>
+                    <Status key={d.status} s={d.status} />
+                    {d.status === "processing" && <><PipelineSteps stage={d.stage} label={d.original_name} /><div className="bar" role="progressbar" aria-valuenow={Math.round(d.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Progress for ${d.original_name}`}><div style={{ transform: `scaleX(${Math.max(0.04, d.progress)})` }} /></div>
                       <div className="sub-line">{d.stage}</div></>}
                   </td>
                   <td className="num hide-sm">{d.page_count ?? "—"}</td>
@@ -190,7 +191,7 @@ export default function Documents() {
             })}
             {docs && !shown.length && <tr><td colSpan={8}>
               {docs.length ? <div className="empty"><h3>No documents match</h3>Clear the name filter or pick another status.</div>
-                : <div className="empty"><h3>No documents yet</h3>Upload invoices, receipts, scans or an accounts-payable spreadsheet to start.<br /><span className="row" style={{ justifyContent: "center", marginTop: "var(--s3)" }}><button className="btn primary" onClick={() => input.current?.click()}><IconUpload size={15} />Upload files</button><button className="btn" onClick={() => upload("samples")} disabled={busy}>Try the sample set</button></span><small className="muted" style={{ display: "block", marginTop: "var(--s2)" }}>8 synthetic files: digital and multi-invoice PDFs, clean to degraded scans, an invoice whose total is wrong, an AP register and a corrupt file.</small></div>}
+                : <div className="empty"><DocStack /><h3>No documents yet</h3>Upload invoices, receipts, scans or an accounts-payable spreadsheet to start.<br /><span className="row" style={{ justifyContent: "center", marginTop: "var(--s3)" }}><button className="btn primary" onClick={() => input.current?.click()}><IconUpload size={15} />Upload files</button><button className="btn" onClick={() => upload("samples")} disabled={busy}>Try the sample set</button></span><small className="muted" style={{ display: "block", marginTop: "var(--s2)" }}>8 synthetic files: digital and multi-invoice PDFs, clean to degraded scans, an invoice whose total is wrong, an AP register and a corrupt file.</small></div>}
             </td></tr>}
           </tbody>
         </table>
