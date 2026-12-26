@@ -1,5 +1,7 @@
 # DocIntel: AI-Powered Document Intelligence System
 
+[![CI](https://github.com/TauhidSakib/doc-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/TauhidSakib/doc-intelligence/actions/workflows/ci.yml)
+
 Built by **Tauhidur Rahman Sakib** · [Portfolio](https://agentsplayground.me) · [GitHub](https://github.com/TauhidSakib)
 
 Upload invoices, receipts, scanned PDFs, images and spreadsheets. DocIntel extracts the text
