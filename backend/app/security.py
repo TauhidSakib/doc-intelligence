@@ -44,3 +44,4 @@ class RateLimiter:
 
 
 upload_limiter = RateLimiter(per_minute=60)
+search_limiter = RateLimiter(per_minute=120)   # search embeds the query: cheap, but not free

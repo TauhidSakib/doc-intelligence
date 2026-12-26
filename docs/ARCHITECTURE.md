@@ -119,7 +119,17 @@ flowchart TD
   rejected), size and count limits, files stored under random UUIDs (no path traversal), originals
   served only through an authenticated endpoint.
 * Pydantic validation with `extra="forbid"` on corrections; SQLAlchemy parameterised queries only.
-* Generic 500 responses (no stack traces leaked), security headers, CORS restricted to the UI origin.
+* Generic 500 responses (no stack traces leaked), CORS restricted to the UI origin.
+* **Hostile files:** images over 100 MP are refused before decoding (decompression bombs); PDF pages
+  with absurd dimensions render at a capped dpi; workbooks that unpack to > 300 MB or > 200× their
+  size are refused (zip bombs).
+* **CSV export** neutralises spreadsheet formula injection (`=`, `+`, `-`, `@` text is prefixed with `'`),
+  because invoice text comes from untrusted documents and the export is opened in Excel.
+* **Rate limits** on upload (60/min) and search (120/min). Behind the UI proxy every user shares one
+  budget; production would rate-limit per user at the gateway.
+* **Browser hardening:** strict Content-Security-Policy (no third-party origins at all), framing denied,
+  `nosniff`, no referrer, camera/mic/location disabled, HSTS; API JSON is sent `Cache-Control: no-store`.
+* **Fail closed:** with `APP_ENV=production` the API refuses to start on the default or a short key.
 * Containers run as non-root users; Postgres, Redis and the API bind to localhost only.
 * All manual corrections are written to an audit trail (`corrections` table: who, when, old → new).
 * Data stays local with the default Ollama setup.

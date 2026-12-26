@@ -67,7 +67,7 @@ def _ocr_pdf_page(args) -> PageText:
 
     try:
         with pymupdf.open(path) as doc:
-            pix = doc[idx].get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY)
+            pix = doc[idx].get_pixmap(dpi=_safe_dpi(doc[idx], dpi), colorspace=pymupdf.csGRAY)
             img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width)
         r = ocr_image(img, th, mw)
         return PageText(idx + 1, r.text, r.method, r.confidence)
@@ -123,12 +123,29 @@ def pdf_pages(path: str, dpi=200, conf_threshold=80.0, min_words=15, workers=4,
     return [results[i] for i in range(n)]
 
 
+MAX_IMAGE_PIXELS = 100_000_000  # A4 at 600 dpi is ~35 MP; anything this big is not a scan
+
+
+def _safe_dpi(page, dpi: int) -> int:
+    """Lower the render dpi for absurdly large pages (PDF allows 200 x 200 in) so one page cannot
+    allocate gigabytes; normal pages keep the requested dpi."""
+    area_in2 = max(page.rect.width * page.rect.height / (72 * 72), 1e-6)
+    if area_in2 * dpi * dpi <= MAX_IMAGE_PIXELS:
+        return dpi
+    return max(36, int((MAX_IMAGE_PIXELS / area_in2) ** 0.5))
+
+
 def image_frames(data: bytes) -> Iterator[np.ndarray]:
     from PIL import Image, ImageOps, UnidentifiedImageError
 
+    Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS  # decompression-bomb guard: a tiny file can claim a huge canvas
     try:
         im = Image.open(io.BytesIO(data))
+        if im.width * im.height > MAX_IMAGE_PIXELS:
+            raise CorruptDocument(f"image is {im.width}x{im.height} px, above the {MAX_IMAGE_PIXELS // 1_000_000} MP safety limit")
         im.load()
+    except Image.DecompressionBombError as e:
+        raise CorruptDocument(f"image exceeds the pixel safety limit: {e}") from e
     except (UnidentifiedImageError, OSError) as e:
         raise CorruptDocument(f"cannot decode image: {e}") from e
     frame = 0
@@ -162,7 +179,7 @@ def reocr_page_strong(path: str, file_type: str, page_no: int, dpi: int = 200) -
     if file_type == "pdf":
         import pymupdf
         with pymupdf.open(path) as doc:
-            pix = doc[page_no - 1].get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY)
+            pix = doc[page_no - 1].get_pixmap(dpi=_safe_dpi(doc[page_no - 1], dpi), colorspace=pymupdf.csGRAY)
             img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width)
     else:
         with open(path, "rb") as fh:
@@ -180,10 +197,10 @@ def page_png(path: str, file_type: str, page_no: int, max_side: int = 1400, colo
         import pymupdf
         with pymupdf.open(path) as doc:
             if color:
-                pix = doc[page_no - 1].get_pixmap(dpi=150, colorspace=pymupdf.csRGB, alpha=False)
+                pix = doc[page_no - 1].get_pixmap(dpi=_safe_dpi(doc[page_no - 1], 150), colorspace=pymupdf.csRGB, alpha=False)
                 im = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
             else:
-                pix = doc[page_no - 1].get_pixmap(dpi=130, colorspace=pymupdf.csGRAY)
+                pix = doc[page_no - 1].get_pixmap(dpi=_safe_dpi(doc[page_no - 1], 130), colorspace=pymupdf.csGRAY)
                 im = Image.frombytes("L", (pix.width, pix.height), pix.samples)
     else:
         with open(path, "rb") as fh:

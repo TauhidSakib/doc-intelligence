@@ -15,8 +15,20 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 settings = get_settings()
 
 
+DEFAULT_KEY = "change-me-dev-key"
+
+
+def check_secrets(s=settings) -> None:
+    """Fail closed: never run in production with the published development key."""
+    if s.api_key == DEFAULT_KEY or len(s.api_key) < 16:
+        if s.app_env.lower() == "production":
+            raise RuntimeError("APP_ENV=production needs a strong API_KEY (>= 16 chars, not the default)")
+        logging.getLogger("security").warning("using the development API key; set API_KEY before exposing this service")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    check_secrets()
     init_db()
     yield
 
@@ -35,9 +47,16 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_list, allow_crede
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     resp = await call_next(request)
-    resp.headers["X-Content-Type-Options"] = "nosniff"
-    resp.headers["X-Frame-Options"] = "SAMEORIGIN"
-    resp.headers["Referrer-Policy"] = "no-referrer"
+    h = resp.headers
+    h["X-Content-Type-Options"] = "nosniff"
+    h["X-Frame-Options"] = "DENY"
+    h["Referrer-Policy"] = "no-referrer"
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+    h["Cross-Origin-Opener-Policy"] = "same-origin"
+    if not request.url.path.startswith(("/docs", "/redoc", "/openapi.json")):  # Swagger UI needs its CDN
+        h["Content-Security-Policy"] = "default-src 'none'; img-src 'self'; frame-ancestors 'none'"
+    if request.url.path.startswith("/api/"):
+        h.setdefault("Cache-Control", "no-store")  # invoice data must not sit in shared/browser caches
     return resp
 
 

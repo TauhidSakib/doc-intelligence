@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     storage_dir: str = "/data/uploads"
 
     # security
+    app_env: str = "development"                 # "production" refuses to start with the default key
     api_key: str = "change-me-dev-key"           # sent as X-API-Key header
     cors_origins: str = "http://localhost:3000"
     max_upload_mb: int = 200                     # per file (1000-page scans are big)

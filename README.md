@@ -145,6 +145,28 @@ curl -H "X-API-Key: change-me-dev-key" -F "files=@invoice.pdf" -F "files=@regist
 curl -H "X-API-Key: change-me-dev-key" "localhost:8000/api/search?q=medical%20supplies&mode=semantic"
 ```
 
+## Security
+
+Invoices carry names, addresses and amounts, so the system treats every upload as hostile and
+every output as sensitive. Built in, and covered by `tests/test_security.py`:
+
+| Threat | Protection |
+|---|---|
+| Stolen API key in the browser | The key lives only on the Next.js server; the browser talks to a same-origin proxy |
+| Disguised or malicious files | Type checked from the file's bytes, not its name; random names on disk; size and count limits |
+| Decompression / zip bombs | Images over 100 MP refused, giant PDF pages rendered at capped dpi, workbooks that unpack too far refused |
+| Excel formula injection via export | Text starting with `= + - @` is neutralised in the CSV |
+| Script injection, clickjacking | Strict Content-Security-Policy, framing denied, React escapes all text |
+| SQL injection | Parameterised queries only (SQLAlchemy) |
+| Flooding | Rate limits on upload and search |
+| Data at rest in caches | API responses are `no-store` |
+| Weak deployment | Ports bound to localhost; `APP_ENV=production` refuses the default key; non-root containers |
+| Data leaving the building | The default model runs locally; no document goes to a third party |
+
+**Not included, on purpose** (production work, not an assessment demo): user login with roles
+(OIDC/SSO), encryption at rest, per-user audit and rate limits at a gateway, and a HIPAA review if
+the system ever touches patient records. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#security).
+
 ## Tests
 
 ```bash

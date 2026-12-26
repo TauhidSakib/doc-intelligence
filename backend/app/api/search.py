@@ -13,6 +13,7 @@ from ..db import get_db
 from ..llm.providers import embed
 from ..models import Document, Invoice, Page
 from ..schemas import InvoiceBrief, SearchHit, SearchResponse
+from ..security import search_limiter
 
 router = APIRouter(prefix="/api", tags=["search"])
 
@@ -42,7 +43,7 @@ def _filters(supplier, customer, currency, status, date_from, date_to, min_total
     return c
 
 
-@router.get("/search", response_model=SearchResponse)
+@router.get("/search", response_model=SearchResponse, dependencies=[Depends(search_limiter)])
 def search(
     q: str = Query("", max_length=500),
     mode: str = Query("hybrid", pattern="^(keyword|semantic|hybrid)$"),

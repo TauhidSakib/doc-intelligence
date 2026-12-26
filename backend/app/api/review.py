@@ -64,6 +64,14 @@ def stats(db: Session = Depends(get_db)):
     )
 
 
+def _cell(v):
+    """Neutralise spreadsheet formula injection (OWASP): text that starts with = + - @ or a control
+    char is prefixed with ' so Excel/Sheets shows it instead of executing it. Numbers pass through."""
+    if isinstance(v, str) and v and v[0] in "=+-@\t\r":
+        return "'" + v
+    return v
+
+
 @router.get("/export/invoices.csv")
 def export_csv(db: Session = Depends(get_db)):
     """Flat export for ERP / accounting import."""
@@ -72,8 +80,8 @@ def export_csv(db: Session = Depends(get_db)):
     w.writerow(["invoice_id", "document", "source", "invoice_number", "invoice_date", "supplier", "customer",
                 "currency", "subtotal", "tax", "total", "line_items", "confidence", "review_status"])
     for i, name in db.execute(select(Invoice, Document.original_name).join(Document)).all():
-        w.writerow([i.id, name, i.source_kind, i.invoice_number, i.invoice_date, i.supplier_name, i.customer_name,
-                    i.currency, i.subtotal, i.tax, i.total, len(i.line_items or []), i.overall_confidence, i.review_status])
+        w.writerow([_cell(x) for x in [i.id, name, i.source_kind, i.invoice_number, i.invoice_date, i.supplier_name, i.customer_name,
+                    i.currency, i.subtotal, i.tax, i.total, len(i.line_items or []), i.overall_confidence, i.review_status]])
     buf.seek(0)
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
                              headers={"Content-Disposition": "attachment; filename=invoices.csv"})

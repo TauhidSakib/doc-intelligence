@@ -9,6 +9,9 @@ class UnsupportedFile(ValueError):
     pass
 
 
+MAX_UNZIPPED = 300 * 1024 * 1024  # a real AP register unpacks to a few MB
+
+
 def sniff(data: bytes, filename: str = "") -> tuple[str, str]:
     """Return (file_type, mime). file_type in pdf|image|xlsx|xls|csv. Raises UnsupportedFile."""
     head = data[:8]
@@ -26,6 +29,10 @@ def sniff(data: bytes, filename: str = "") -> tuple[str, str]:
     if head.startswith(b"PK\x03\x04"):
         try:
             with zipfile.ZipFile(BytesIO(data)) as z:
+                infos = z.infolist()
+                unpacked = sum(i.file_size for i in infos)
+                if len(infos) > 10_000 or unpacked > MAX_UNZIPPED or unpacked > 200 * max(len(data), 1):
+                    raise UnsupportedFile("workbook expands to an unsafe size (possible zip bomb)")
                 if any(n.startswith("xl/") for n in z.namelist()):
                     return "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         except zipfile.BadZipFile as e:
