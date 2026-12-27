@@ -26,6 +26,11 @@ in about 2.5 minutes on a laptop, and the invoice whose printed total is wrong i
 in-process embeddings; no document leaves the machine). With the optional Claude vision re-read,
 only the hard scans that fail validation go to the API, about 3 cents each (one page image plus text).
 
+> **Tested with Claude: 100% accuracy on the hardest scans.** On the 12 most degraded scans, Claude Opus 5.5
+> got every field of every invoice right, line items included (the free local model: 68.5%). The app's
+> Claude API option uses the same model, so it is expected to match; switch it on with one line in `.env`
+> (see [Choose your model](#choose-your-model)). How it was measured: [Fig. 8](docs/RESULTS.md).
+
 <!-- RESULTS:START -->
 **Measured end-to-end through the running API**, local LLM `qwen2.5:7b`, no cloud calls. Two sets:
 the **development set** (97 files / 102 invoices: synthetic with exact ground truth plus a public
@@ -90,6 +95,21 @@ LLM_PROVIDER=gemini     LLM_MODEL=gemini-2.5-flash   LLM_API_KEY=...
 
 **Hybrid:** keep extraction local and send only the hard scans to Claude's vision model:
 `VISION_MODEL=anthropic:claude-opus-5-5` plus `ANTHROPIC_API_KEY=sk-ant-...`.
+
+### Choose your model
+
+Pick by preference (cost, privacy, accuracy); only `.env` changes, no code:
+
+| You want | Set in `.env` |
+|---|---|
+| Free, private, offline (default) | `LLM_PROVIDER=ollama` |
+| Claude for everything (highest accuracy) | `LLM_PROVIDER=anthropic` `LLM_MODEL=claude-opus-5-5` `LLM_API_KEY=sk-ant-...` |
+| GPT | `LLM_PROVIDER=openai` `LLM_MODEL=gpt-4o-mini` `LLM_API_KEY=sk-...` |
+| Gemini | `LLM_PROVIDER=gemini` `LLM_MODEL=gemini-2.5-flash` `LLM_API_KEY=...` |
+| Best of both: local by default, Claude only for bad scans | `VISION_MODEL=anthropic:claude-opus-5-5` `ANTHROPIC_API_KEY=sk-ant-...` |
+
+Cloud providers are used through their official APIs with your own key. Whatever the model, the same
+grounding and validation run on its output, so no provider can invent a value unflagged.
 
 Try it with the labelled sample data: `make dataset`, then drag files from `eval/dataset/` onto the UI, or press **Try the sample set** on the empty Documents page (`POST /api/documents/samples`).
 
