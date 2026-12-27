@@ -1,31 +1,75 @@
 # Test results
 
-Generated 2026-12-26 22:25 · run inside the API Docker image against PostgreSQL 16 + pgvector.
+Generated 2026-12-28 03:20 · run inside the API Docker image against PostgreSQL 16 + pgvector.
 
-**100/100 passed** · failures: 0 · errors: 0 · skipped: 0 · total time 14.5 s
+**147/147 passed** · failures: 0 · errors: 0 · skipped: 0 · total time 27.9 s
 
 ## tests.test_api  (16/16)
 
 | Test | Result | Time |
 |---|---|---|
-| `test_health_and_auth` | ✅ pass | 0.20s |
-| `test_upload_digital_pdf_full_cycle` | ✅ pass | 0.62s |
-| `test_scanned_image_formats` | ✅ pass | 4.11s |
-| `test_duplicate_invoice_detected` | ✅ pass | 0.07s |
-| `test_multi_invoice_pdf_is_segmented` | ✅ pass | 0.14s |
-| `test_spreadsheet_register_and_pdf_excel_cross_check` | ✅ pass | 0.41s |
-| `test_pdf_excel_mismatch_is_flagged` | ✅ pass | 0.07s |
+| `test_health_and_auth` | ✅ pass | 0.31s |
+| `test_upload_digital_pdf_full_cycle` | ✅ pass | 4.02s |
+| `test_scanned_image_formats` | ✅ pass | 6.23s |
+| `test_duplicate_invoice_detected` | ✅ pass | 0.08s |
+| `test_multi_invoice_pdf_is_segmented` | ✅ pass | 0.15s |
+| `test_spreadsheet_register_and_pdf_excel_cross_check` | ✅ pass | 0.42s |
+| `test_pdf_excel_mismatch_is_flagged` | ✅ pass | 0.08s |
 | `test_corrupted_and_unsupported_files` | ✅ pass | 0.01s |
-| `test_reprocess_failed_and_single` | ✅ pass | 0.08s |
-| `test_manual_correction_revalidates_and_audits` | ✅ pass | 0.04s |
-| `test_search_keyword_semantic_hybrid_and_filters` | ✅ pass | 0.04s |
+| `test_reprocess_failed_and_single` | ✅ pass | 0.11s |
+| `test_manual_correction_revalidates_and_audits` | ✅ pass | 0.06s |
+| `test_search_keyword_semantic_hybrid_and_filters` | ✅ pass | 0.05s |
 | `test_stats_and_export` | ✅ pass | 0.01s |
 | `test_upload_limits` | ✅ pass | 0.00s |
-| `test_page_image_endpoint` | ✅ pass | 0.63s |
-| `test_vision_fallback_replaces_unreconciled_text_result` | ✅ pass | 0.94s |
-| `test_sample_loader_queues_bundled_set` | ✅ pass | 4.28s |
+| `test_page_image_endpoint` | ✅ pass | 0.87s |
+| `test_vision_fallback_replaces_unreconciled_text_result` | ✅ pass | 1.38s |
+| `test_sample_loader_queues_bundled_set` | ✅ pass | 4.85s |
 
-## tests.test_units  (84/84)
+## tests.test_robustness  (25/25)
+
+| Test | Result | Time |
+|---|---|---|
+| `test_cross_check_copies_do_not_pile_up_and_clear_when_fixed` | ✅ pass | 0.23s |
+| `test_deleting_or_reprocessing_the_other_document_clears_its_copies` | ✅ pass | 0.39s |
+| `test_dismissed_issue_stays_dismissed_and_approve_works` | ✅ pass | 0.16s |
+| `test_corrections_reject_nan_infinity_and_absurd_amounts` | ✅ pass | 0.08s |
+| `test_bad_query_parameters_are_4xx_not_500` | ✅ pass | 0.00s |
+| `test_like_wildcards_in_user_text_are_literal` | ✅ pass | 0.09s |
+| `test_csv_export_has_utf8_bom_for_excel` | ✅ pass | 0.00s |
+| `test_long_filenames_keep_their_extension` | ✅ pass | 0.00s |
+| `test_queue_outage_marks_failed_and_retry_recovers` | ✅ pass | 0.14s |
+| `test_stuck_job_can_be_reprocessed_but_a_live_one_cannot` | ✅ pass | 0.14s |
+| `test_document_deleted_while_processing_stops_quietly` | ✅ pass | 0.07s |
+| `test_one_failing_segment_falls_back_to_rules_instead_of_failing_the_document` | ✅ pass | 0.09s |
+| `test_unexpected_provider_response_shape_becomes_llm_error` | ✅ pass | 0.00s |
+| `test_local_vision_tag_routes_to_ollama_even_with_a_cloud_main_model` | ✅ pass | 0.00s |
+| `test_sideways_and_upside_down_scans_are_read` | ✅ pass | 2.15s |
+| `test_transparent_16bit_and_palette_images_are_not_blank` | ✅ pass | 0.12s |
+| `test_only_tiff_frames_are_pages` | ✅ pass | 0.05s |
+| `test_csv_wider_rows_duplicate_headers_and_row_refs` | ✅ pass | 0.01s |
+| `test_us_dollar_register_dates_are_month_first` | ✅ pass | 0.00s |
+| `test_invoice_title_above_the_label_and_repeated_number_pages` | ✅ pass | 0.00s |
+| `test_rotated_pdf_page_text_follows_the_displayed_orientation` | ✅ pass | 0.02s |
+| `test_sideways_pdf_text_reads_in_its_own_direction[90-0]` | ✅ pass | 0.00s |
+| `test_sideways_pdf_text_reads_in_its_own_direction[0-90]` | ✅ pass | 0.00s |
+| `test_sideways_pdf_text_reads_in_its_own_direction[180-180]` | ✅ pass | 0.00s |
+| `test_sideways_pdf_text_reads_in_its_own_direction[0-270]` | ✅ pass | 0.00s |
+
+## tests.test_security  (9/9)
+
+| Test | Result | Time |
+|---|---|---|
+| `test_csv_export_neutralises_formula_injection` | ✅ pass | 0.00s |
+| `test_zip_bomb_workbook_is_rejected` | ✅ pass | 0.01s |
+| `test_real_workbook_still_accepted` | ✅ pass | 0.00s |
+| `test_decompression_bomb_image_is_rejected` | ✅ pass | 0.06s |
+| `test_huge_pdf_page_renders_at_capped_dpi` | ✅ pass | 0.00s |
+| `test_rate_limiter_returns_429_after_budget` | ✅ pass | 0.00s |
+| `test_production_refuses_default_api_key` | ✅ pass | 0.00s |
+| `test_api_rejects_missing_key_and_sends_hardening_headers` | ✅ pass | 0.00s |
+| `test_corrupt_file_reason_does_not_leak_server_paths` | ✅ pass | 0.00s |
+
+## tests.test_units  (97/97)
 
 | Test | Result | Time |
 |---|---|---|
@@ -65,16 +109,16 @@ Generated 2026-12-26 22:25 · run inside the API Docker image against PostgreSQL
 | `test_corrupt_spreadsheets_raise[-csv]` | ✅ pass | 0.00s |
 | `test_corrupt_spreadsheets_raise[not excel-xlsx]` | ✅ pass | 0.00s |
 | `test_corrupt_spreadsheets_raise[\xd0\xcf\x11\xe0broken-xls]` | ✅ pass | 0.00s |
-| `test_ocr_clean_image_fast_path` | ✅ pass | 0.15s |
-| `test_ocr_poor_quality_image_still_reads_key_values` | ✅ pass | 1.05s |
+| `test_ocr_clean_image_fast_path` | ✅ pass | 0.17s |
+| `test_ocr_poor_quality_image_still_reads_key_values` | ✅ pass | 2.15s |
 | `test_preprocess_deskews_and_upscales` | ✅ pass | 0.02s |
 | `test_digital_pdf_uses_text_layer` | ✅ pass | 0.01s |
 | `test_scanned_pdf_falls_back_to_ocr` | ✅ pass | 0.21s |
 | `test_multipage_pdf_parallel` | ✅ pass | 0.00s |
-| `test_multiframe_tiff` | ✅ pass | 0.73s |
+| `test_multiframe_tiff` | ✅ pass | 1.20s |
 | `test_corrupted_pdf_raises[%PDF-1.4\n1 0 obj garbage]` | ✅ pass | 0.00s |
 | `test_corrupted_pdf_raises[%PDF-]` | ✅ pass | 0.00s |
-| `test_truncated_pdf_is_handled` | ✅ pass | 0.37s |
+| `test_truncated_pdf_is_handled` | ✅ pass | 0.56s |
 | `test_garbage_image_raises` | ✅ pass | 0.00s |
 | `test_segmentation_splits_batch_and_keeps_continuations` | ✅ pass | 0.00s |
 | `test_segmentation_cover_page_is_not_invoice` | ✅ pass | 0.00s |
@@ -113,3 +157,16 @@ Generated 2026-12-26 22:25 · run inside the API Docker image against PostgreSQL
 | `test_unreadable_quantity_recomputed_only_when_whole` | ✅ pass | 0.00s |
 | `test_retry_that_drops_a_value_cannot_hide_a_mismatch` | ✅ pass | 0.00s |
 | `test_wrong_printed_line_amount_on_digital_pdf_is_flagged_not_fixed` | ✅ pass | 0.00s |
+| `test_parse_amount_currency_words_and_signs[USD -50.00--50.0]` | ✅ pass | 0.00s |
+| `test_parse_amount_currency_words_and_signs[$-50--50.0]` | ✅ pass | 0.00s |
+| `test_parse_amount_currency_words_and_signs[(USD 120)--120.0]` | ✅ pass | 0.00s |
+| `test_parse_amount_currency_words_and_signs[\u221242.10--42.1]` | ✅ pass | 0.00s |
+| `test_parse_amount_currency_words_and_signs[50.00---50.0]` | ✅ pass | 0.00s |
+| `test_parse_amount_currency_words_and_signs[Tk. 5,000-5000.0]` | ✅ pass | 0.00s |
+| `test_parse_amount_currency_words_and_signs[Rs.1,500.00-1500.0]` | ✅ pass | 0.00s |
+| `test_parse_amount_currency_words_and_signs[5,000 Tk.-5000.0]` | ✅ pass | 0.00s |
+| `test_parse_amount_currency_words_and_signs[S$ 12.30-12.3]` | ✅ pass | 0.00s |
+| `test_parse_amount_currency_words_and_signs[1.000 \u20ac-1000.0]` | ✅ pass | 0.00s |
+| `test_parse_amount_currency_words_and_signs[INV-5-5.0]` | ✅ pass | 0.00s |
+| `test_parse_amount_currency_words_and_signs[Tax (10%):-10.0]` | ✅ pass | 0.00s |
+| `test_regional_dollar_symbols_and_textual_dates` | ✅ pass | 0.00s |
