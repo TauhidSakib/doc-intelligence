@@ -37,11 +37,14 @@ class Segment:
 
 
 def page_signals(text: str) -> dict:
-    m = None
-    for cand in _INV_NO.finditer(text[:3000]):
+    m, head, pos = None, text[:3000], 0
+    while (cand := _INV_NO.search(head, pos)) is not None:
         if re.search(r"\d", cand.group(1)):
             m = cand
             break
+        # no digit (e.g. the title 'INVOICE' read together with the 'Invoice No:' label below
+        # it): retry just after this match's start, so the real label is not skipped
+        pos = cand.start() + 1
     return {
         "inv_no": norm_invoice_number(m.group(1)) if m else None,
         "header": bool(_HEADER.search(text[:1500])),
@@ -65,6 +68,8 @@ def segment_pages(texts: list[str]) -> list[Segment]:
             new_start = False
         elif s["inv_no"] and cur.invoice_hint and s["inv_no"] != cur.invoice_hint:
             new_start = True
+        elif s["inv_no"] and s["inv_no"] == cur.invoice_hint and len(cur.pages) < MAX_SEGMENT_PAGES:
+            new_start = False   # same number repeated on the next page: a continuation page
         elif s["inv_no"] and cur.invoice_hint is None and closed:
             new_start = True
         elif s["header"] and closed and not s["continued"]:

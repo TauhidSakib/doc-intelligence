@@ -229,3 +229,91 @@ def test_local_vision_tag_routes_to_ollama_even_with_a_cloud_main_model(monkeypa
     assert split_model("qwen2.5vl:7b") == ("ollama", "qwen2.5vl:7b")
     assert split_model("anthropic:claude-opus-5-5") == ("anthropic", "claude-opus-5-5")
     assert split_model(None)[0] == "anthropic"
+
+
+# ------------------------------------------------------------------ file handling
+def _invoice_image():
+    return F.text_image()
+
+
+def test_sideways_and_upside_down_scans_are_read():
+    import numpy as np
+
+    from app.pipeline.ocr import ocr_image
+    base = _invoice_image().convert("L")
+    for deg in (90, 180, 270):
+        r = ocr_image(np.array(base.rotate(deg, expand=True)))
+        assert "INV-20931" in r.text.replace(" ", ""), deg
+
+
+def test_transparent_16bit_and_palette_images_are_not_blank():
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    from app.pipeline.documents import image_frame
+    gray = _invoice_image().convert("L")
+    variants = {}
+    b = io.BytesIO(); Image.fromarray(np.asarray(gray).astype(np.uint16) * 257).save(b, "PNG"); variants["16bit"] = b.getvalue()
+    ink = Image.new("RGBA", gray.size, (0, 0, 0, 0)); ink.putalpha(Image.eval(gray, lambda v: 255 - v))
+    b = io.BytesIO(); ink.save(b, "PNG"); variants["transparent"] = b.getvalue()
+    b = io.BytesIO(); gray.convert("P").save(b, "PNG"); variants["palette"] = b.getvalue()
+    for name, data in variants.items():
+        a = image_frame(data, 1)
+        assert a.dtype == np.uint8 and a.mean() > 150 and a.min() < 100, name   # white page, dark ink
+
+
+def test_only_tiff_frames_are_pages():
+    import io
+
+    from app.pipeline.documents import image_frames
+    im = _invoice_image()
+    b = io.BytesIO(); im.save(b, "GIF", save_all=True, append_images=[im])   # animated: not 2 pages
+    assert len(list(image_frames(b.getvalue()))) == 1
+    b = io.BytesIO(); im.save(b, "TIFF", save_all=True, append_images=[im, im])
+    assert len(list(image_frames(b.getvalue()))) == 3
+
+
+def test_csv_wider_rows_duplicate_headers_and_row_refs():
+    from app.pipeline.spreadsheets import parse_spreadsheet
+    wide = b"AP register export\nInvoice Number,Supplier,Total,\nINV-1,Alpha,10.00,\n\nINV-2,Beta,20.00,\n"
+    recs = [r for s in parse_spreadsheet(wide, "csv") for r in s.records]
+    assert [(r["invoice_number"], r["total"]) for r in recs] == [("INV-1", 10.0), ("INV-2", 20.0)]
+    assert [r["_row_ref"] for r in recs] == ["CSV!3", "CSV!5"]       # the sheet's real rows
+    dup = b"Invoice Number,Total,Total\nINV-1,10.00,12.00\n"
+    assert [r["total"] for s in parse_spreadsheet(dup, "csv") for r in s.records] == [10.0]
+    quoted = b'Invoice Number,Supplier,Total\nINV-3,"Multi\nLine Co",10.00\n'
+    assert [r["supplier_name"] for s in parse_spreadsheet(quoted, "csv") for r in s.records] == ["Multi\nLine Co"]
+
+
+def test_us_dollar_register_dates_are_month_first():
+    from datetime import date
+
+    from app.pipeline.spreadsheets import parse_spreadsheet
+    data = b"Invoice Number,Supplier,Date,Total,Currency\nINV-1,Alpha,03/04/2025,10.00,USD\nINV-2,Beta,03/04/2025,10.00,EUR\n"
+    recs = {r["invoice_number"]: r for s in parse_spreadsheet(data, "csv") for r in s.records}
+    assert recs["INV-1"]["invoice_date"] == date(2025, 3, 4) and recs["INV-2"]["invoice_date"] == date(2025, 4, 3)
+
+
+def test_invoice_title_above_the_label_and_repeated_number_pages():
+    from app.pipeline.segment import page_signals, segment_pages
+    assert page_signals("INVOICE\nInvoice No: INV-1001\nTotal 5.00")["inv_no"] == "1001"
+    p1 = "INVOICE\nInvoice No: INV-1001\nItems...\nTotal carried forward 500.00"
+    p2 = "INVOICE\nInvoice No: INV-1001\nSubtotal 600.00\nVAT 120.00\nTotal 720.00"
+    assert [s.pages for s in segment_pages([p1, p2])] == [[1, 2]]
+    p3 = "INVOICE\nInvoice No: INV-1002\nTotal 10.00"
+    assert [s.pages for s in segment_pages([p1, p2, p3])] == [[1, 2], [3]]
+
+
+def test_rotated_pdf_page_text_follows_the_displayed_orientation():
+    import pymupdf
+
+    from app.pipeline.documents import layout_text
+    d = pymupdf.open()
+    p = d.new_page()
+    p.set_rotation(90)
+    p.insert_text((200, 300), "Invoice No: A1", rotate=90)
+    p.insert_text((230, 300), "Total 12.00", rotate=90)
+    lines = layout_text(p).splitlines()
+    assert lines[0].startswith("Invoice No") and lines[1].startswith("Total")

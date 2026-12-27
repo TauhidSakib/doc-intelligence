@@ -92,13 +92,22 @@ def _find_header_row(raw: pd.DataFrame) -> int:
 
 
 def _frame_with_header(raw: pd.DataFrame) -> pd.DataFrame:
+    """Find the header row and return the data below it. The index keeps the sheet's own row
+    numbers (0-based), so a record can point the reviewer to the right row."""
     raw = raw.dropna(how="all").dropna(axis=1, how="all")
     if raw.empty:
         return raw
-    h = _find_header_row(raw.reset_index(drop=True))
-    raw = raw.reset_index(drop=True)
-    df = raw.iloc[h + 1:].copy()
-    df.columns = [str(c) if pd.notna(c) else f"col_{j}" for j, c in enumerate(raw.iloc[h].tolist())]
+    rows = raw.index
+    flat = raw.reset_index(drop=True)
+    h = _find_header_row(flat)
+    df = flat.iloc[h + 1:].copy()
+    df.index = rows[h + 1:]
+    names, seen = [], {}
+    for j, c in enumerate(flat.iloc[h].tolist()):
+        n = str(c).strip() if pd.notna(c) and str(c).strip() else f"col_{j}"
+        seen[n] = seen.get(n, 0) + 1
+        names.append(n if seen[n] == 1 else f"{n} ({seen[n]})")   # duplicate headers stay distinct
+    df.columns = names
     return df.dropna(how="all")
 
 
@@ -119,10 +128,16 @@ def _read_csv(data: bytes) -> pd.DataFrame:
     except csv.Error:
         sep = ","
     try:
-        return pd.read_csv(io.StringIO(text), sep=sep, header=None, dtype=str, keep_default_na=False,
-                           na_values=[""], on_bad_lines="warn", engine="python")
-    except Exception as e:
+        # csv module, not pandas: rows wider than the first line (a title row, a trailing
+        # delimiter) must not be dropped, and quoted newlines must stay inside their cell
+        rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=sep))
+    except csv.Error as e:
         raise SpreadsheetError(f"malformed CSV: {e}") from e
+    width = max((len(r) for r in rows), default=0)
+    if not width:
+        raise SpreadsheetError("CSV file is empty")
+    grid = [[(c if c.strip() else None) for c in r] + [None] * (width - len(r)) for r in rows]
+    return pd.DataFrame(grid, dtype=object)
 
 
 def load_sheets(data: bytes, file_type: str) -> list[tuple[str, pd.DataFrame]]:
@@ -167,11 +182,12 @@ def parse_spreadsheet(data: bytes, file_type: str) -> list[SheetResult]:
                 if not rec.get("invoice_number"):
                     continue
                 rec["invoice_number"] = str(rec["invoice_number"]).strip()
-                rec["invoice_date"] = parse_date(rec.get("invoice_date"))
                 for k in ("subtotal", "tax", "total"):
                     rec[k] = parse_amount(rec.get(k))
                 if rec.get("currency"):
                     rec["currency"] = str(rec["currency"]).upper()[:3]
+                # same rule as for documents: US-dollar records print ambiguous dates month-first
+                rec["invoice_date"] = parse_date(rec.get("invoice_date"), prefer_month_first=rec.get("currency") == "USD")
                 rec["line_items"] = []
                 rec["_row_ref"] = f"{name}!{int(ridx) + 1}"
                 res.records.append(rec)

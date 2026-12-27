@@ -135,6 +135,24 @@ def fix_numeric_confusions(text: str) -> str:
     return _MONEYISH.sub(rep, text)
 
 
+_ROTATE = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
+
+
+def _upright(g: np.ndarray) -> np.ndarray | None:
+    """The page turned upright if Tesseract's orientation detector is confident it is rotated
+    (90/180/270 degrees), else None. Best effort: any failure means 'leave it as it is'."""
+    try:
+        import pytesseract
+        osd = pytesseract.image_to_osd(g, config="--psm 0")
+        angle = int(re.search(r"Rotate:\s*(\d+)", osd).group(1))
+        conf = float(re.search(r"Orientation confidence:\s*([\d.]+)", osd).group(1))
+    except Exception:
+        return None
+    if angle not in _ROTATE or conf < 1.5:
+        return None
+    return cv2.rotate(g, _ROTATE[angle])
+
+
 def ocr_image(img: np.ndarray, conf_threshold: float = 80.0, min_words: int = 15) -> OcrResult:
     r = _ocr_image(img, conf_threshold, min_words)
     r.text = fix_numeric_confusions(r.text)
@@ -150,6 +168,19 @@ def _ocr_image(img: np.ndarray, conf_threshold: float = 80.0, min_words: int = 1
         first = OcrResult("", 0.0, "tesseract", 0)
     if first.confidence >= conf_threshold and first.words >= min_words:
         return first
+    # a weak read may be a page scanned sideways or upside down: ask Tesseract's orientation
+    # detector and keep the rotated read only if it is clearly better
+    rot = _upright(g)
+    if rot is not None:
+        try:
+            alt = tesseract(rot)
+            # judged on confidence: a sideways page yields many junk 'words' at low confidence
+            if alt.confidence >= first.confidence + 15 and alt.words >= 0.3 * first.words:
+                g, first = rot, alt
+                if first.confidence >= conf_threshold and first.words >= min_words:
+                    return first
+        except Exception as e:
+            log.warning("tesseract failed on the rotated page: %s", e)
     try:
         second = rapidocr(preprocess(g))
     except Exception as e:

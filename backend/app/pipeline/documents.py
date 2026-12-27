@@ -50,6 +50,10 @@ def layout_text(page) -> str:
     words = page.get_text("words")  # x0, y0, x1, y1, word, block, line, wno
     if not words:
         return ""
+    if page.rotation:  # boxes are in unrotated page space: map them to the page as displayed
+        import pymupdf
+        m = page.rotation_matrix
+        words = [(*tuple(pymupdf.Rect(w[:4]) * m), *w[4:]) for w in words]
     words.sort(key=lambda w: ((w[1] + w[3]) / 2, w[0]))
     lines, cur, cur_y, cur_h = [], [], None, 0
     for x0, y0, x1, y1, w, *_ in words:
@@ -139,8 +143,8 @@ def _safe_dpi(page, dpi: int) -> int:
     return max(36, int((MAX_IMAGE_PIXELS / area_in2) ** 0.5))
 
 
-def image_frames(data: bytes) -> Iterator[np.ndarray]:
-    from PIL import Image, ImageOps, UnidentifiedImageError
+def _open_image(data: bytes):
+    from PIL import Image, UnidentifiedImageError
 
     Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS  # decompression-bomb guard: a tiny file can claim a huge canvas
     try:
@@ -152,15 +156,46 @@ def image_frames(data: bytes) -> Iterator[np.ndarray]:
         raise CorruptDocument(f"image exceeds the pixel safety limit: {e}") from e
     except (UnidentifiedImageError, OSError) as e:
         raise CorruptDocument(f"cannot decode image: {e}") from e
-    frame = 0
-    while True:
-        try:
-            im.seek(frame)
-        except EOFError:
-            break
-        f = ImageOps.exif_transpose(im.copy()).convert("L")  # honour phone-camera rotation
-        yield np.array(f)
-        frame += 1
+    return im
+
+
+def _gray(im) -> np.ndarray:
+    """8-bit grayscale for OCR from any mode: transparency is flattened onto white (a transparent
+    PNG would otherwise turn black), 16-bit images are scaled instead of clipped to white."""
+    from PIL import Image, ImageOps
+
+    im = ImageOps.exif_transpose(im)  # honour phone-camera rotation
+    if im.mode in ("I;16", "I;16B", "I;16L", "I;16N", "I"):
+        a = np.asarray(im, dtype=np.float64)
+        top = 65535.0 if a.max() > 255 else 255.0
+        return np.clip(a / top * 255.0, 0, 255).astype(np.uint8)
+    if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
+        im = im.convert("RGBA")
+        bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        im = Image.alpha_composite(bg, im)
+    return np.array(im.convert("L"))
+
+
+def _page_count(im) -> int:
+    # only TIFF pages are document pages; the extra frames of an MPO JPEG (phone photos) or an
+    # animated GIF/PNG are previews or animation, not more pages
+    return getattr(im, "n_frames", 1) if (im.format or "").upper() == "TIFF" else 1
+
+
+def image_frames(data: bytes) -> Iterator[np.ndarray]:
+    im = _open_image(data)
+    for frame in range(_page_count(im)):
+        im.seek(frame)
+        yield _gray(im.copy())
+
+
+def image_frame(data: bytes, page_no: int) -> np.ndarray:
+    """One page (1-based) without decoding the others (multi-page TIFFs can be large)."""
+    im = _open_image(data)
+    if not 1 <= page_no <= _page_count(im):
+        raise CorruptDocument(f"page {page_no} out of range")
+    im.seek(page_no - 1)
+    return _gray(im.copy())
 
 
 def image_pages(path: str, conf_threshold=80.0, min_words=15) -> list[PageText]:
@@ -187,8 +222,7 @@ def reocr_page_strong(path: str, file_type: str, page_no: int, dpi: int = 200) -
             img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width)
     else:
         with open(path, "rb") as fh:
-            frames = list(image_frames(fh.read()))
-        img = frames[page_no - 1]
+            img = image_frame(fh.read(), page_no)
     r = rapidocr(preprocess(img))
     return PageText(page_no, fix_numeric_confusions(r.text), "rapidocr", r.confidence)
 
@@ -208,7 +242,7 @@ def page_png(path: str, file_type: str, page_no: int, max_side: int = 1400, colo
                 im = Image.frombytes("L", (pix.width, pix.height), pix.samples)
     else:
         with open(path, "rb") as fh:
-            im = Image.fromarray(list(image_frames(fh.read()))[page_no - 1])
+            im = Image.fromarray(image_frame(fh.read(), page_no))
     im.thumbnail((max_side, max_side))
     b = io.BytesIO()
     im.save(b, "PNG")
