@@ -175,7 +175,8 @@ def _ocr_image(img: np.ndarray, conf_threshold: float = 80.0, min_words: int = 1
         try:
             alt = tesseract(rot)
             # judged on confidence: a sideways page yields many junk 'words' at low confidence
-            if alt.confidence >= first.confidence + 15 and alt.words >= 0.3 * first.words:
+            # (word counts differ between Tesseract builds, so a clearly confident read also qualifies)
+            if alt.confidence >= first.confidence + 15 and (alt.words >= 0.3 * first.words or alt.confidence >= conf_threshold):
                 g, first = rot, alt
                 if first.confidence >= conf_threshold and first.words >= min_words:
                     return first

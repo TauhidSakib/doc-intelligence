@@ -42,6 +42,21 @@ class CorruptDocument(ValueError):
         super().__init__(re.sub(r"'?(?:/[\w.\-]+){2,}'?", "[file]", str(msg)))
 
 
+def _text_direction(page) -> tuple[int, int]:
+    """Dominant writing direction of the page's text as a unit vector in page space, snapped to
+    90 degrees ((1, 0) = normal left-to-right), weighted by the number of characters."""
+    votes: dict[tuple[int, int], int] = {}
+    try:
+        for b in page.get_text("dict")["blocks"]:
+            for ln in b.get("lines", []):
+                d = (round(ln["dir"][0]), round(ln["dir"][1]))
+                if abs(d[0]) + abs(d[1]) == 1:
+                    votes[d] = votes.get(d, 0) + sum(len(sp["text"].strip()) for sp in ln["spans"])
+    except Exception:
+        return (1, 0)
+    return max(votes, key=votes.get) if votes else (1, 0)
+
+
 def layout_text(page) -> str:
     """Text layer rebuilt line by line from word boxes, keeping column gaps (see ocr.join_with_columns).
     PyMuPDF's default reading order can interleave side-by-side blocks."""
@@ -50,10 +65,15 @@ def layout_text(page) -> str:
     words = page.get_text("words")  # x0, y0, x1, y1, word, block, line, wno
     if not words:
         return ""
-    if page.rotation:  # boxes are in unrotated page space: map them to the page as displayed
-        import pymupdf
-        m = page.rotation_matrix
-        words = [(*tuple(pymupdf.Rect(w[:4]) * m), *w[4:]) for w in words]
+    dx, dy = _text_direction(page)
+    if (dx, dy) != (1, 0):  # sideways or upside-down text (rotated scans, /Rotate pages): read it the way it runs
+        def turn(x, y):  # coordinates along the text direction and along the line-advance direction
+            return x * dx + y * dy, -x * dy + y * dx
+        out = []
+        for w in words:
+            (ax, ay), (bx, by) = turn(w[0], w[1]), turn(w[2], w[3])
+            out.append((min(ax, bx), min(ay, by), max(ax, bx), max(ay, by), *w[4:]))
+        words = out
     words.sort(key=lambda w: ((w[1] + w[3]) / 2, w[0]))
     lines, cur, cur_y, cur_h = [], [], None, 0
     for x0, y0, x1, y1, w, *_ in words:

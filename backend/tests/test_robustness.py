@@ -317,3 +317,18 @@ def test_rotated_pdf_page_text_follows_the_displayed_orientation():
     p.insert_text((230, 300), "Total 12.00", rotate=90)
     lines = layout_text(p).splitlines()
     assert lines[0].startswith("Invoice No") and lines[1].startswith("Total")
+
+
+@pytest.mark.parametrize("page_rot,text_rot", [(90, 0), (0, 90), (180, 180), (0, 270)])
+def test_sideways_pdf_text_reads_in_its_own_direction(page_rot, text_rot):
+    import pymupdf
+
+    from app.pipeline.documents import layout_text
+    d = pymupdf.open()
+    p = d.new_page()
+    p.set_rotation(page_rot)
+    pts = {0: [(72, 100), (72, 130)], 90: [(200, 700), (230, 700)], 180: [(500, 700), (500, 670)],
+           270: [(300, 100), (270, 100)]}[text_rot]
+    p.insert_text(pts[0], "Invoice No: A1 here", rotate=text_rot)
+    p.insert_text(pts[1], "Total 12.00 EUR", rotate=text_rot)
+    assert layout_text(p).splitlines() == ["Invoice No: A1 here", "Total 12.00 EUR"]
