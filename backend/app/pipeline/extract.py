@@ -132,7 +132,9 @@ def dates_in(text: str, prefer_mf: bool) -> set[date]:
     out = set()
     pats = [r"\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b", r"\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b",
             # \s* not \s+: OCR may drop spaces ("January10,2026", "15Feb2026")
-            r"\b[A-Za-z]{3,9}\.?\s*\d{1,2}(?:st|nd|rd|th)?,?\s*\d{4}\b", r"\b\d{1,2}(?:st|nd|rd|th)?\s*[A-Za-z]{3,9}\.?,?\s*\d{4}\b"]
+            r"\b[A-Za-z]{3,9}\.?\s*\d{1,2}(?:st|nd|rd|th)?,?\s*\d{4}\b", r"\b\d{1,2}(?:st|nd|rd|th)?\s*[A-Za-z]{3,9}\.?,?\s*\d{4}\b",
+            # "05-Mar-2025", "05/Mar/25", "Mar-05-2025"
+            r"\b\d{1,2}[-/.][A-Za-z]{3,9}\.?[-/.](?:\d{4}|\d{2})\b", r"\b[A-Za-z]{3,9}[-/.]\d{1,2}[-/.](?:\d{4}|\d{2})\b"]
     for p in pats:
         for m in re.finditer(p, text):
             d, amb = parse_date_ex(m.group(0), prefer_mf)

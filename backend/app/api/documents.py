@@ -195,7 +195,7 @@ def get_page_image(doc_id: uuid.UUID, page_no: int, width: int = Query(1100, ge=
     try:
         png = page_png(d.storage_path, d.file_type, page_no, max_side=width, color=True)
     except Exception:
-        raise HTTPException(404, "page could not be rendered")
+        raise HTTPException(404, "page could not be rendered") from None
     return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 

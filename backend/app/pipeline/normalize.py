@@ -13,12 +13,16 @@ from decimal import Decimal, InvalidOperation
 CURRENCY_SYMBOLS = {
     "$": "USD", "US$": "USD", "€": "EUR", "£": "GBP", "৳": "BDT", "¥": "JPY", "₹": "INR",
     "A$": "AUD", "C$": "CAD", "CHF": "CHF", "Tk": "BDT", "TK": "BDT",
+    "S$": "SGD", "HK$": "HKD", "NZ$": "NZD", "R$": "BRL",
 }
 ISO_CODES = {"USD", "EUR", "GBP", "BDT", "INR", "JPY", "CNY", "AUD", "CAD", "CHF", "SGD", "AED", "SAR",
-             "MYR", "PKR", "SEK", "NOK", "DKK", "NZD", "HKD", "ZAR"}
+             "MYR", "PKR", "SEK", "NOK", "DKK", "NZD", "HKD", "ZAR", "BRL"}
 
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+
+
+_CUR_WORD = r"(?:" + "|".join(sorted(ISO_CODES)) + r"|Tk|Rs|RS|Fr|SFr|kr|Kr|Rp|RM|Dhs?|US|HK|NZ|[ACSR](?=\$))"
 
 
 def parse_amount(v) -> float | None:
@@ -32,8 +36,16 @@ def parse_amount(v) -> float | None:
     s = str(v).strip()
     if not s:
         return None
-    neg = s.startswith("(") and s.endswith(")") or s.startswith("-") or s.endswith("-")
-    s = re.sub(r"[^\d.,]", "", s.replace("\u00a0", " ").replace(" ", ""))
+    s = s.replace("\u00a0", " ")
+    eur_suffix = bool(re.search(r"\d\s*€\s*$", s))
+    # currency words/abbreviations around the number: "Tk. 5,000", "Rs.1,500", "USD -50", "S$ 12", "5,000 Tk."
+    # (their dot must not be read as a decimal point)
+    s = re.sub(rf"^(\(?)\s*{_CUR_WORD}\$?\.?\s*(?=[\d(\-\u2212\u2013$€£¥₹৳])", r"\1", s)
+    s = re.sub(rf"(?<=[\d\s)]){_CUR_WORD}\.?\s*(?=\)?\s*$)", "", s)
+    # sign may sit after a currency symbol ("$-50", "USD -50"), at the end ("50.00-") or in parentheses
+    core = re.sub(r"[\s$€£¥₹৳]", "", s).replace("\u2212", "-").replace("\u2013", "-")
+    neg = core.startswith("(") and core.endswith(")") or core.startswith(("-", "(-")) or core.endswith("-")
+    s = re.sub(r"[^\d.,]", "", s)
     if not s or not re.search(r"\d", s):
         return None
     if "," in s and "." in s:
@@ -49,6 +61,8 @@ def parse_amount(v) -> float | None:
         else:
             s = s.replace(",", "")
     elif s.count(".") > 1:                   # 1.234.567 (thousands dots)
+        s = s.replace(".", "")
+    elif eur_suffix and re.fullmatch(r"\d{1,3}\.\d{3}", s):  # "1.000 €" is one thousand in euro notation
         s = s.replace(".", "")
     try:
         val = float(Decimal(s))
@@ -122,10 +136,13 @@ def parse_date_ex(v, prefer_month_first: bool = False) -> DateParse:
     s = re.sub(r"(?<=[A-Za-z])(?=\d)|(?<=\d)(?=[A-Za-z])", " ", s)
     tokens = re.split(r"[\s\-/.]+", s.lower())
     mon = next((MONTHS[t[:3]] for t in tokens if t[:3] in MONTHS and t.isalpha()), None)
-    nums = [int(t) for t in tokens if t.isdigit()]
+    digits = [t for t in tokens if t.isdigit()]
+    nums = [int(t) for t in digits]
     if mon and nums:
         year = next((n for n in nums if n > 31), None)
         day = next((n for n in nums if n <= 31), None)
+        if year is None and len(digits) >= 2 and len(digits[-1]) == 2:  # "05-Mar-25", "Mar 5, 25"
+            year, day = 2000 + nums[-1], nums[0]
         if year and day:
             return _mk(year, mon, day), False
     return None, False

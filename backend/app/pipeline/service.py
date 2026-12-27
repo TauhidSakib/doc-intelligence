@@ -348,7 +348,7 @@ def _process_paged(db: Session, doc: Document, t0: float | None = None):
             return _work(seg)
         except JobTimeout:
             raise
-        except Exception as e:  # one bad segment must never fail the whole document
+        except Exception:  # one bad segment must never fail the whole document
             log.exception("extraction failed for pages %s; falling back to rules", seg.pages)
             confs = [by_no[n].confidence for n in seg.pages if by_no[n].confidence is not None]
             conf = min(confs) if confs else None
@@ -459,10 +459,10 @@ def _embed(db: Session, doc: Document):
     B = 32
     for i in range(0, len(invs), B):
         chunk = invs[i:i + B]
-        for inv, v in zip(chunk, embed([x.search_text for x in chunk])):
+        for inv, v in zip(chunk, embed([x.search_text for x in chunk]), strict=True):
             inv.embedding = v
     for i in range(0, len(pages), B):
         chunk = pages[i:i + B]
-        for p, v in zip(chunk, embed([f"{doc.original_name} p{x.page_no}: {x.text[:3000]}" for x in chunk])):
+        for p, v in zip(chunk, embed([f"{doc.original_name} p{x.page_no}: {x.text[:3000]}" for x in chunk]), strict=True):
             p.embedding = v
     db.commit()

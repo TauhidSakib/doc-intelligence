@@ -107,7 +107,7 @@ def rapidocr(g: np.ndarray) -> OcrResult:
         boxes.append(((min(ys) + max(ys)) / 2, min(xs), max(ys) - min(ys), txt, float(conf), max(xs) - min(xs)))
     boxes.sort()
     lines, cur, cur_y = [], [], None
-    for yc, x, h, txt, conf, w in boxes:
+    for yc, x, h, txt, _conf, w in boxes:
         item = (int(x), int(w), int(h), txt)
         if cur_y is None or abs(yc - cur_y) <= max(h, 8) * 0.6:
             cur.append(item); cur_y = yc if cur_y is None else (cur_y + yc) / 2

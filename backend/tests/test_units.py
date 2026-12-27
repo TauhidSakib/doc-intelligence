@@ -481,3 +481,21 @@ def test_wrong_printed_line_amount_on_digital_pdf_is_flagged_not_fixed(monkeypat
     e = X.extract_invoice(text, None)
     assert e.fields["line_items"][0]["amount"] == 135.0
     assert not any(n["code"] == "DERIVED_VALUE" for n in e.notes)
+
+
+@pytest.mark.parametrize("raw,val", [
+    ("USD -50.00", -50.0), ("$-50", -50.0), ("(USD 120)", -120.0), ("−42.10", -42.1), ("50.00-", -50.0),
+    ("Tk. 5,000", 5000.0), ("Rs.1,500.00", 1500.0), ("5,000 Tk.", 5000.0), ("S$ 12.30", 12.3),
+    ("1.000 €", 1000.0), ("INV-5", 5.0), ("Tax (10%):", 10.0),
+])
+def test_parse_amount_currency_words_and_signs(raw, val):
+    assert parse_amount(raw) == val
+
+
+def test_regional_dollar_symbols_and_textual_dates():
+    from app.pipeline.normalize import detect_currency
+    assert [detect_currency(t) for t in ("S$ 5", "HK$ 5", "NZ$5", "R$ 5", "US$ 5", "$5")] == \
+        ["SGD", "HKD", "NZD", "BRL", "USD", "USD"]
+    for s in ("05-Mar-2025", "05/Mar/25", "Mar-05-2025", "5 Mar 25", "Mar 5, 25"):
+        assert parse_date_ex(s)[0] == date(2025, 3, 5), s
+    assert X.dates_in("Date: 05-Mar-2025  Due: Apr-04-25", False) == {date(2025, 3, 5), date(2025, 4, 4)}

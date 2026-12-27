@@ -216,6 +216,8 @@ def embed(texts: list[str], kind: str = "document") -> list[list[float]]:
             vecs = [d["embedding"] for d in r.json()["data"]]
         else:
             return [_hash_embed(t, s.embed_dim) for t in texts]
+        if len(vecs) != len(texts):
+            raise LLMError(f"embedding provider returned {len(vecs)} vectors for {len(texts)} texts")
         if vecs and len(vecs[0]) != s.embed_dim:
             raise LLMError(f"embedding dim {len(vecs[0])} != configured {s.embed_dim}")
         return vecs

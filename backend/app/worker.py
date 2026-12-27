@@ -102,7 +102,7 @@ def process_document_task(self, document_id: str) -> str:
             return process_document(document_id)
     except Exception as e:  # infrastructure errors (DB down...) -> retry with backoff
         log.exception("task crashed")
-        raise self.retry(exc=e, countdown=10 * (2 ** self.request.retries))
+        raise self.retry(exc=e, countdown=10 * (2 ** self.request.retries)) from e
 
 
 class QueueUnavailable(RuntimeError):
