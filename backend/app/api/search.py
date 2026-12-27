@@ -18,12 +18,17 @@ from ..security import search_limiter
 router = APIRouter(prefix="/api", tags=["search"])
 
 
+def like(text: str) -> str:
+    """User text inside a LIKE pattern: % and _ are literal, not wildcards."""
+    return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
 def _filters(supplier, customer, currency, status, date_from, date_to, min_total, max_total, document_id, source_kind):
     c = []
     if supplier:
-        c.append(Invoice.supplier_name.ilike(f"%{supplier}%"))
+        c.append(Invoice.supplier_name.ilike(like(supplier), escape="\\"))
     if customer:
-        c.append(Invoice.customer_name.ilike(f"%{customer}%"))
+        c.append(Invoice.customer_name.ilike(like(customer), escape="\\"))
     if currency:
         c.append(Invoice.currency == currency.upper())
     if status:
@@ -52,7 +57,7 @@ def search(
     status: str | None = None, date_from: date | None = None, date_to: date | None = None,
     min_total: float | None = None, max_total: float | None = None,
     document_id: uuid.UUID | None = None, source_kind: str | None = None,
-    limit: int = Query(25, le=200),
+    limit: int = Query(25, ge=1, le=200),
     db: Session = Depends(get_db),
 ):
     flt = _filters(supplier, customer, currency, status, date_from, date_to, min_total, max_total, document_id, source_kind)
@@ -78,7 +83,7 @@ def search(
             rank = func.ts_rank(literal_column_tsv(Invoice), tsq)
             stmt = (select(Invoice, rank.label("r")).where(
                 or_(literal_column_tsv(Invoice).op("@@")(tsq),
-                    Invoice.invoice_number.ilike(f"%{q}%"),
+                    Invoice.invoice_number.ilike(like(q), escape="\\"),
                     func.similarity(Invoice.supplier_name, q) > 0.35), *flt)
                 .order_by(rank.desc()).limit(limit * 2))
             add([r[0] for r in db.execute(stmt).all()], lambda i: ("inv", i.id), 1.0, "keyword")

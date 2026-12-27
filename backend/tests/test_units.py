@@ -431,6 +431,8 @@ def test_document_lock_blocks_duplicate_delivery(monkeypatch):
             self.d[k] = v.encode(); return True
         def get(self, k): return self.d.get(k)
         def delete(self, k): self.d.pop(k, None)
+        def expire(self, k, ttl): return k in self.d
+        def exists(self, k): return int(k in self.d)
 
     monkeypatch.setattr(worker, "_redis", FakeRedis())
     with worker.document_lock("doc-1") as first:
@@ -438,7 +440,8 @@ def test_document_lock_blocks_duplicate_delivery(monkeypatch):
             assert first is True and second is False
     with worker.document_lock("doc-1") as again:  # released after the first run ends
         assert again is True
-    assert worker.celery_app.conf.broker_transport_options["visibility_timeout"] > worker.celery_app.conf.task_time_limit
+    # the job stops itself (JOB_DEADLINE) before the broker could re-deliver the message
+    assert worker.celery_app.conf.broker_transport_options["visibility_timeout"] > worker.JOB_DEADLINE
 
 
 def test_vision_model_can_name_another_provider():

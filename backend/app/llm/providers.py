@@ -38,6 +38,10 @@ def _retry(fn, attempts=3, base=1.5):
             if status is not None and 400 <= status < 500 and status != 429:
                 break  # client error: retrying won't help
             time.sleep(base ** i)
+        except (KeyError, IndexError, TypeError, AttributeError, ValueError) as e:
+            # unexpected response shape: refusal, safety block, empty content... -> clean fallback
+            last = LLMError(f"unexpected response from the model ({type(e).__name__}: {e})")
+            break
     raise LLMError(f"LLM call failed after retries: {last}")
 
 
@@ -54,7 +58,7 @@ def generate_json(system: str, user: str, schema: dict, name: str = "invoice",
             msg = {"role": "user", "content": user}
             if b64:
                 msg["images"] = b64
-            r = httpx.post(f"{s.llm_base_url}/api/chat", timeout=timeout, json={
+            r = httpx.post(f"{s.ollama_base_url or s.llm_base_url}/api/chat", timeout=timeout, json={
                 "model": model, "stream": False, "format": schema, "keep_alive": "30m",
                 "options": {"temperature": 0, "num_ctx": 8192, "seed": 42},
                 "messages": [{"role": "system", "content": system}, msg]})
@@ -95,13 +99,16 @@ KNOWN_PROVIDERS = ("ollama", "openai", "anthropic", "gemini")
 
 
 def split_model(model: str | None) -> tuple[str, str]:
-    """'anthropic:claude-opus-5-5' -> ('anthropic', 'claude-opus-5-5'); a bare name (including
-    Ollama tags such as 'qwen2.5vl:7b') uses the configured provider. Lets the hard-scan vision
-    fallback use a different provider from the main text model."""
+    """'anthropic:claude-opus-5-5' -> ('anthropic', 'claude-opus-5-5'). An Ollama tag such as
+    'qwen2.5vl:7b' always means Ollama; any other bare name uses the configured provider. Lets the
+    hard-scan vision fallback use a different provider from the main text model."""
     s = get_settings()
     if model and ":" in model and model.split(":", 1)[0].lower() in KNOWN_PROVIDERS:
         prov, name = model.split(":", 1)
         return prov.lower(), name
+    if model and ":" in model and model.split(":", 1)[0].lower() != "ft" and s.llm_provider.lower() != "ollama":
+        # an Ollama tag ('qwen2.5vl:7b') while the main model is in the cloud: it is still a local model
+        return "ollama", model
     return s.llm_provider.lower(), model or s.llm_model
 
 

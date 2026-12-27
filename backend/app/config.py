@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     llm_provider: str = "ollama"
     llm_model: str = "qwen2.5:7b"
     llm_base_url: str = "http://localhost:11434"
+    ollama_base_url: str = ""                    # Ollama for a local vision model when LLM_PROVIDER is a cloud one (default: LLM_BASE_URL)
     llm_api_key: str = ""
     llm_timeout_s: int = 180
     llm_max_concurrency: int = 2                 # per worker process

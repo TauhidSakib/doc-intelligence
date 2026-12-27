@@ -18,13 +18,14 @@ router = APIRouter(prefix="/api", tags=["review"])
 
 
 @router.get("/review-queue", response_model=list[InvoiceOut])
-def review_queue(code: str | None = None, limit: int = Query(100, le=500), db: Session = Depends(get_db)):
+def review_queue(code: str | None = None, limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0, le=1_000_000),
+                 db: Session = Depends(get_db)):
     """Invoices flagged for manual review, lowest confidence first."""
     stmt = select(Invoice).where(Invoice.review_status == "needs_review").options(
         selectinload(Invoice.issues), selectinload(Invoice.corrections))
     if code:
         stmt = stmt.where(Invoice.issues.any(ValidationIssue.code == code))
-    return db.scalars(stmt.order_by(Invoice.overall_confidence.asc().nullsfirst()).limit(limit)).all()
+    return db.scalars(stmt.order_by(Invoice.overall_confidence.asc().nullsfirst(), Invoice.id).limit(limit).offset(offset)).all()
 
 
 @router.get("/cross-verification")
@@ -83,5 +84,6 @@ def export_csv(db: Session = Depends(get_db)):
         w.writerow([_cell(x) for x in [i.id, name, i.source_kind, i.invoice_number, i.invoice_date, i.supplier_name, i.customer_name,
                     i.currency, i.subtotal, i.tax, i.total, len(i.line_items or []), i.overall_confidence, i.review_status]])
     buf.seek(0)
-    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
+    # BOM: Excel otherwise reads UTF-8 as a legacy code page and garbles non-ASCII names
+    return StreamingResponse(iter(["\ufeff" + buf.getvalue()]), media_type="text/csv; charset=utf-8",
                              headers={"Content-Disposition": "attachment; filename=invoices.csv"})

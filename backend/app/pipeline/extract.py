@@ -244,7 +244,7 @@ def _arith_problems(f: dict, tol: float = 0.02) -> list[str]:
 
 
 def extract_invoice(text: str, ocr_conf: float | None = None, images: list[bytes] | None = None,
-                    model: str | None = None) -> Extraction:
+                    model: str | None = None, use_llm: bool = True) -> Extraction:
     s = get_settings()
     text = text[: s.llm_max_input_chars]
     rules_raw = rules_extract(text)
@@ -254,7 +254,7 @@ def extract_invoice(text: str, ocr_conf: float | None = None, images: list[bytes
     notes: list[dict] = []
     user = "INVOICE TEXT:\n<<<\n" + text + "\n>>>"
     try:
-        if s.llm_provider == "none":
+        if s.llm_provider == "none" or not use_llm:
             raise LLMError("LLM disabled")
         if images:
             user = ("The invoice page image(s) are attached; the OCR text below may contain errors - "

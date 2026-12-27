@@ -17,7 +17,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
@@ -50,10 +50,32 @@ class Stage:
 
     def __exit__(self, et, ev, tb):
         ms = int((time.perf_counter() - self.t) * 1000)
-        self.db.add(ProcessingEvent(document_id=self.doc.id, stage=self.name, status="error" if et else "ok",
-                                    message=str(ev)[:1000] if ev else None, duration_ms=ms))
-        self.db.commit()
+        if et is not None:
+            self.db.rollback()   # a failed flush leaves the session unusable until rolled back
+        try:
+            self.db.add(ProcessingEvent(document_id=self.doc.id, stage=self.name, status="error" if et else "ok",
+                                        message=str(ev)[:1000] if ev else None, duration_ms=ms))
+            self.db.commit()
+        except Exception:
+            if et is None:
+                raise
+            self.db.rollback()   # never mask the original error with a bookkeeping error
         return False
+
+
+class JobTimeout(RuntimeError):
+    pass
+
+
+class DocumentGone(RuntimeError):
+    """The document was deleted while it was being processed."""
+
+
+def _check_deadline(t0: float) -> None:
+    from ..worker import JOB_DEADLINE
+    if time.perf_counter() - t0 > JOB_DEADLINE:
+        raise JobTimeout(f"processing stopped after {JOB_DEADLINE // 60} minutes (time limit); "
+                         "split the file or use a faster model, then reprocess")
 
 
 def _window(text: str, limit: int) -> str:
@@ -93,9 +115,67 @@ def invoice_fields(inv: Invoice) -> dict:
 
 
 # ------------------------------------------------------------------ checks across documents
-def run_cross_checks(db: Session, inv: Invoice) -> list[dict]:
+LINK_CODES = ("CROSS_CHECK_MISMATCH", "DUPLICATE_INVOICE")
+
+
+def clear_links(db: Session, invoice_ids) -> dict:
+    """Remove the issues on OTHER invoices that point at these invoices (mirrored mismatches and
+    duplicate flags). Call before an invoice is re-validated, reprocessed or deleted, so stale
+    copies never pile up. Returns {(other_invoice_id, code, field): resolved} for the removed rows,
+    so a re-created issue keeps a reviewer's "dismissed" decision."""
+    ids = [str(i) for i in invoice_ids]
+    if not ids:
+        return {}
+    rows = db.scalars(select(ValidationIssue).where(
+        ValidationIssue.code.in_(LINK_CODES),
+        ValidationIssue.details["other_invoice_id"].astext.in_(ids),
+        ValidationIssue.invoice_id.notin_([uuid.UUID(i) for i in ids]))).all()
+    removed = {}
+    for r in rows:
+        removed[(r.invoice_id, r.code, r.field)] = removed.get((r.invoice_id, r.code, r.field), False) or bool(r.resolved)
+        db.delete(r)
+    db.flush()
+    return removed
+
+
+def relink_others(db: Session, invoice_ids) -> None:
+    """Before invoices are deleted/replaced: drop the issues they caused on other invoices and
+    recompute those invoices' status."""
+    removed = clear_links(db, invoice_ids)
+    for oid in {k[0] for k in removed}:
+        o = db.get(Invoice, oid)
+        if o is not None:
+            refresh_review_status(db, o)
+
+
+def refresh_review_status(db: Session, inv: Invoice) -> None:
+    """Recompute an invoice's review status from its unresolved issues (after issues on it were
+    added, removed or dismissed), then its document's status."""
+    db.flush()
+    db.refresh(inv, ["issues"])
+    open_ = [{"code": i.code, "severity": i.severity} for i in inv.issues if not i.resolved]
+    human = inv.review_status in ("approved", "corrected") or bool(inv.corrections)
+    blocking = needs_review(open_, None if human else inv.overall_confidence, settings.review_confidence_threshold)
+    if blocking and inv.review_status != "approved":
+        inv.review_status = "needs_review"
+    elif not blocking and inv.review_status == "needs_review":
+        inv.review_status = "corrected" if inv.corrections else "auto_approved"
+    refresh_document_status(db, inv.document)
+
+
+def refresh_document_status(db: Session, doc: Document | None) -> None:
+    if doc is None or doc.status not in ("needs_review", "completed"):
+        return
+    db.flush()
+    open_ = db.scalar(select(func.count(Invoice.id)).where(Invoice.document_id == doc.id,
+                                                           Invoice.review_status == "needs_review"))
+    doc.status = "needs_review" if open_ else "completed"
+
+
+def run_cross_checks(db: Session, inv: Invoice, resolved_mirrors: dict | None = None) -> list[dict]:
     """Duplicate detection + cross-document field comparison for one invoice.
-    Adds issues to *both* sides of a mismatching pair."""
+    Adds issues to *both* sides of a mismatching pair (the other side's copy is refreshed, never
+    duplicated; resolved_mirrors keeps a copy dismissed if it was dismissed before)."""
     if not inv.invoice_number_norm:
         return []
     others = db.scalars(select(Invoice).where(Invoice.invoice_number_norm == inv.invoice_number_norm,
@@ -120,13 +200,19 @@ def run_cross_checks(db: Session, inv: Invoice) -> list[dict]:
             found.append({"code": "CROSS_CHECK_MISMATCH", "severity": "error", "field": diffs[0]["field"],
                           "message": f"{kind} mismatch with '{other_name}': {msg}",
                           "details": {"other_invoice_id": str(o.id), "other_document": other_name, "differences": diffs}})
-            # mirror onto the other record so both show up in the review queue
-            db.add(ValidationIssue(invoice_id=o.id, code="CROSS_CHECK_MISMATCH", severity="error", field=diffs[0]["field"],
-                                   message=f"{kind} mismatch with '{this_name}': {msg}",
-                                   details={"other_invoice_id": str(inv.id), "other_document": this_name,
-                                            "differences": diffs}))
-            if o.review_status == "auto_approved":
-                o.review_status = "needs_review"
+            # mirror onto the other record so both show up in the review queue (one copy per pair)
+            exists = db.scalar(select(ValidationIssue.id).where(
+                ValidationIssue.invoice_id == o.id, ValidationIssue.code == "CROSS_CHECK_MISMATCH",
+                ValidationIssue.details["other_invoice_id"].astext == str(inv.id)).limit(1))
+            if not exists:
+                was_resolved = bool((resolved_mirrors or {}).get((o.id, "CROSS_CHECK_MISMATCH", diffs[0]["field"])))
+                db.add(ValidationIssue(invoice_id=o.id, code="CROSS_CHECK_MISMATCH", severity="error", field=diffs[0]["field"],
+                                       message=f"{kind} mismatch with '{this_name}': {msg}", resolved=was_resolved,
+                                       details={"other_invoice_id": str(inv.id), "other_document": this_name,
+                                                "differences": _jsonable(diffs)}))
+                if not was_resolved and o.review_status in ("auto_approved", "corrected"):
+                    o.review_status = "needs_review"
+                    refresh_document_status(db, o.document)
     return found
 
 
@@ -166,7 +252,8 @@ def process_document(document_id: str) -> str:
         if doc is None:
             return "missing"
         doc.status, doc.error, doc.progress, doc.attempts = "processing", None, 0.02, doc.attempts + 1
-        # idempotent re-processing: wipe previous results
+        # idempotent re-processing: wipe previous results (and the issues they caused on other records)
+        relink_others(db, db.scalars(select(Invoice.id).where(Invoice.document_id == doc.id)).all())
         db.execute(delete(Invoice).where(Invoice.document_id == doc.id))
         db.execute(delete(Page).where(Page.document_id == doc.id))
         db.commit()
@@ -174,7 +261,7 @@ def process_document(document_id: str) -> str:
             if doc.file_type in ("xlsx", "xls", "csv"):
                 _process_spreadsheet(db, doc)
             else:
-                _process_paged(db, doc)
+                _process_paged(db, doc, t0)
             with Stage(db, doc, "embeddings", 0.95):
                 _embed(db, doc)
             invs = db.scalars(select(Invoice).where(Invoice.document_id == doc.id)).all()
@@ -183,21 +270,39 @@ def process_document(document_id: str) -> str:
         except (CorruptDocument, SpreadsheetError) as e:
             db.rollback()
             doc = db.get(Document, uuid.UUID(document_id))
+            if doc is None:
+                return "missing"
             doc.status, doc.error, doc.stage = "failed", f"Corrupted or unreadable file: {e}", "failed"
             db.add(ProcessingEvent(document_id=doc.id, stage="load", status="error", message=str(e)[:1000]))
         except Exception as e:  # unexpected: keep the traceback for the processing history
             db.rollback()
-            log.exception("processing failed for %s", document_id)
             doc = db.get(Document, uuid.UUID(document_id))
-            doc.status, doc.error, doc.stage = "failed", f"{type(e).__name__}: {e}", "failed"
+            if doc is None:   # deleted by the user while it was processing: nothing left to do
+                log.info("document %s was deleted during processing; job stopped", document_id)
+                return "missing"
+            root = e
+            while root.__cause__ is not None or (root.__context__ is not None and not root.__suppress_context__):
+                root = root.__cause__ or root.__context__
+            if not isinstance(e, JobTimeout):
+                log.exception("processing failed for %s", document_id)
+            doc.status, doc.stage = "failed", "failed"
+            doc.error = str(e) if isinstance(e, JobTimeout) else f"{type(root).__name__}: {root}"[:2000]
             db.add(ProcessingEvent(document_id=doc.id, stage="pipeline", status="error",
                                    message=traceback.format_exc()[-2000:]))
         doc.processing_ms = int((time.perf_counter() - t0) * 1000)
+        try:
+            db.flush()
+        except Exception:   # e.g. deleted between the last check and now
+            db.rollback()
+            return "missing"
         return doc.status
 
 
-def _process_paged(db: Session, doc: Document):
+def _process_paged(db: Session, doc: Document, t0: float | None = None):
+    t0 = t0 if t0 is not None else time.perf_counter()
+
     def prog(done, total):
+        _check_deadline(t0)
         doc.progress = 0.05 + 0.55 * done / max(total, 1)
         doc.stage = f"reading pages {done}/{total}"
         db.commit()
@@ -239,6 +344,19 @@ def _process_paged(db: Session, doc: Document):
                    ("invoice_number", "invoice_date", "supplier_name", "subtotal", "tax", "total"))
 
     def work(seg):
+        try:
+            return _work(seg)
+        except JobTimeout:
+            raise
+        except Exception as e:  # one bad segment must never fail the whole document
+            log.exception("extraction failed for pages %s; falling back to rules", seg.pages)
+            confs = [by_no[n].confidence for n in seg.pages if by_no[n].confidence is not None]
+            conf = min(confs) if confs else None
+            ext = extract_invoice(_window(seg_text(seg, by_no), settings.llm_max_input_chars), conf, use_llm=False)
+            return seg, ext, conf, {}
+
+    def _work(seg):
+        _check_deadline(t0)
         confs = [by_no[n].confidence for n in seg.pages if by_no[n].confidence is not None]
         conf = min(confs) if confs else None
         ext = extract_invoice(_window(seg_text(seg, by_no), settings.llm_max_input_chars), conf)

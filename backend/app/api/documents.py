@@ -1,10 +1,10 @@
 import hashlib
 import os
 import uuid
-from pathlib import Path
-from datetime import date
+from pathlib import Path as FsPath
+from datetime import date, datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile, status
 from fastapi.responses import FileResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -15,11 +15,13 @@ from ..models import Correction, Document, Invoice, Page, ValidationIssue
 from ..pipeline.documents import page_png
 from ..pipeline.filetypes import ALLOWED_EXT, UnsupportedFile, sniff
 from ..pipeline.normalize import norm_invoice_number
-from ..pipeline.service import _search_text, invoice_fields, run_cross_checks
+from ..pipeline.service import (_jsonable, _search_text, clear_links, invoice_fields, refresh_document_status,
+                                refresh_review_status, relink_others, run_cross_checks)
 from ..pipeline.validate import needs_review, validate_fields
 from ..schemas import CorrectionIn, DocumentDetail, DocumentOut, InvoiceOut, PageOut, UploadResult
 from ..security import safe_filename, upload_limiter
-from ..worker import enqueue
+from .search import like
+from ..worker import QueueUnavailable, enqueue, is_running
 
 router = APIRouter(prefix="/api", tags=["documents"])
 settings = get_settings()
@@ -34,7 +36,7 @@ def _doc_out(db: Session, d: Document) -> DocumentOut:
     return out
 
 
-SAMPLES_DIR = Path(__file__).resolve().parents[2] / "samples"
+SAMPLES_DIR = FsPath(__file__).resolve().parents[2] / "samples"
 
 
 def _store(db: Session, name: str, data: bytes, max_bytes: int, accepted: list, rejected: list) -> None:
@@ -65,8 +67,32 @@ def _store(db: Session, name: str, data: bytes, max_bytes: int, accepted: list, 
     db.add(doc)
     db.commit()
     if not err:
-        enqueue(str(doc_id))
+        _queue(db, doc)
     accepted.append(_doc_out(db, doc))
+
+
+def _queue(db: Session, d: Document) -> bool:
+    """Queue a job; if the broker is down, mark the document failed (it can be retried later with
+    'Retry failed') instead of leaving it 'queued' forever."""
+    try:
+        enqueue(str(d.id))
+        return True
+    except QueueUnavailable as e:
+        d.status, d.stage, d.error = "failed", "failed", str(e)
+        db.commit()
+        return False
+
+
+STALE_AFTER = timedelta(minutes=15)
+
+
+def _is_stuck(d: Document) -> bool:
+    """A job is stuck when no live worker holds its lock: 'processing' for over 2 minutes (the
+    lock heartbeat stopped, i.e. the worker died) or 'queued' for over 15 minutes."""
+    if d.status not in ("queued", "processing") or is_running(str(d.id)):
+        return False
+    age = datetime.now(timezone.utc) - (d.updated_at or d.created_at)
+    return age > (timedelta(minutes=2) if d.status == "processing" else STALE_AFTER)
 
 
 @router.post("/documents/samples", response_model=UploadResult, status_code=status.HTTP_202_ACCEPTED,
@@ -104,12 +130,13 @@ async def upload_documents(files: list[UploadFile] = File(...), db: Session = De
 
 @router.get("/documents", response_model=list[DocumentOut])
 def list_documents(status_: str | None = Query(None, alias="status"), q: str | None = None,
-                   limit: int = Query(100, le=500), offset: int = 0, db: Session = Depends(get_db)):
+                   limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0, le=1_000_000),
+                   db: Session = Depends(get_db)):
     stmt = select(Document).order_by(Document.created_at.desc())
     if status_:
         stmt = stmt.where(Document.status == status_)
     if q:
-        stmt = stmt.where(Document.original_name.ilike(f"%{q}%"))
+        stmt = stmt.where(Document.original_name.ilike(like(q), escape="\\"))
     return [_doc_out(db, d) for d in db.scalars(stmt.limit(limit).offset(offset)).all()]
 
 
@@ -186,26 +213,28 @@ def reprocess(doc_id: uuid.UUID, db: Session = Depends(get_db)):
     d = db.get(Document, doc_id)
     if not d:
         raise HTTPException(404, "document not found")
-    if d.status in ("queued", "processing"):
+    if d.status in ("queued", "processing") and not _is_stuck(d):
         raise HTTPException(409, "document is already queued or processing")
     if d.file_type == "unknown":
         raise HTTPException(422, "file format is unsupported; re-upload a valid file")
     d.status, d.progress, d.stage, d.error = "queued", 0.0, "queued", None
     db.commit()
-    enqueue(str(d.id))
+    _queue(db, d)
     return _doc_out(db, d)
 
 
 @router.post("/documents/reprocess-failed")
 def reprocess_failed(db: Session = Depends(get_db)):
-    """Re-queue every failed job (e.g. after an LLM outage)."""
-    docs = db.scalars(select(Document).where(Document.status == "failed", Document.file_type != "unknown")).all()
+    """Re-queue every failed job (e.g. after an LLM or queue outage) and every stuck one
+    (its worker died)."""
+    docs = db.scalars(select(Document).where(Document.status.in_(("failed", "queued", "processing")),
+                                             Document.file_type != "unknown")).all()
+    docs = [d for d in docs if d.status == "failed" or _is_stuck(d)]
     for d in docs:
         d.status, d.progress, d.stage, d.error = "queued", 0.0, "queued", None
     db.commit()
-    for d in docs:
-        enqueue(str(d.id))
-    return {"requeued": len(docs), "ids": [str(d.id) for d in docs]}
+    queued = [d for d in docs if _queue(db, d)]
+    return {"requeued": len(queued), "ids": [str(d.id) for d in queued]}
 
 
 @router.delete("/documents/{doc_id}", status_code=204)
@@ -213,12 +242,13 @@ def delete_document(doc_id: uuid.UUID, db: Session = Depends(get_db)):
     d = db.get(Document, doc_id)
     if not d:
         raise HTTPException(404, "document not found")
+    relink_others(db, [i.id for i in d.invoices])
+    db.delete(d)
+    db.commit()
     try:
         os.remove(d.storage_path)
     except OSError:
         pass
-    db.delete(d)
-    db.commit()
 
 
 # ------------------------------------------------------------------ invoices / corrections
@@ -258,19 +288,24 @@ def correct_invoice(inv_id: uuid.UUID, body: CorrectionIn, db: Session = Depends
     inv.currency, inv.subtotal, inv.tax, inv.total = current["currency"], current["subtotal"], current["tax"], current["total"]
     inv.line_items = current["line_items"]
     inv.search_text = _search_text(current, inv.document.original_name)
-    # re-validate from scratch (keeps history in corrections table)
+    # re-validate from scratch (keeps history in corrections table); issues a reviewer dismissed
+    # stay dismissed when the same check fires again
+    dismissed = {(i.code, i.field) for i in inv.issues if i.resolved}
     for i in list(inv.issues):
         db.delete(i)
+    resolved_mirrors = clear_links(db, [inv.id])
     db.flush()
     issues = validate_fields(current, settings.amount_tolerance)
     if inv.source_kind == "register":
         issues = [i for i in issues if i["code"] != "NO_LINE_ITEMS"]
-    issues += run_cross_checks(db, inv)
+    issues += run_cross_checks(db, inv, resolved_mirrors)
     for i in issues:
+        i["resolved"] = (i["code"], i.get("field")) in dismissed
         db.add(ValidationIssue(invoice_id=inv.id, code=i["code"], severity=i["severity"], field=i.get("field"),
-                               message=i["message"], details=i.get("details") or {}))
-    blocking = needs_review(issues, None, 0)
-    if body.approve and not any(i["severity"] == "error" for i in issues):
+                               message=i["message"], details=_jsonable(i.get("details") or {}), resolved=i["resolved"]))
+    open_issues = [i for i in issues if not i["resolved"]]
+    blocking = needs_review(open_issues, None, 0)
+    if body.approve and not any(i["severity"] == "error" for i in open_issues):
         inv.review_status = "approved"
     elif changes:
         inv.review_status = "needs_review" if blocking else "corrected"
@@ -279,23 +314,23 @@ def correct_invoice(inv_id: uuid.UUID, body: CorrectionIn, db: Session = Depends
     if changes:
         from ..llm.providers import embed
         inv.embedding = embed([inv.search_text])[0]
-    db.commit()
-    # document status follows its invoices
-    d = inv.document
-    open_ = db.scalar(select(func.count(Invoice.id)).where(Invoice.document_id == d.id,
-                                                           Invoice.review_status == "needs_review"))
-    if d.status in ("needs_review", "completed"):
-        d.status = "needs_review" if open_ else "completed"
+    # records whose cross-check copy pointed at this one: recompute their status too
+    for oid in {k[0] for k in resolved_mirrors}:
+        o = db.get(Invoice, oid)
+        if o is not None:
+            refresh_review_status(db, o)
+    refresh_document_status(db, inv.document)
     db.commit()
     db.refresh(inv)
     return inv
 
 
 @router.post("/issues/{issue_id}/resolve")
-def resolve_issue(issue_id: int, db: Session = Depends(get_db)):
+def resolve_issue(issue_id: int = Path(ge=1, le=2_147_483_647), db: Session = Depends(get_db)):
     i = db.get(ValidationIssue, issue_id)
     if not i:
         raise HTTPException(404, "issue not found")
     i.resolved = True
+    refresh_review_status(db, i.invoice)
     db.commit()
-    return {"id": issue_id, "resolved": True}
+    return {"id": issue_id, "resolved": True, "review_status": i.invoice.review_status}

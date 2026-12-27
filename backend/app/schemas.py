@@ -1,15 +1,19 @@
 from datetime import date, datetime
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
+# corrections must be real, finite numbers (NaN/Infinity would be stored and break exports)
+Money = Annotated[float, Field(allow_inf_nan=False, ge=-1e12, le=1e12)]
+
+
 class LineItem(BaseModel):
-    description: str | None = None
-    quantity: float | None = None
-    unit_price: float | None = None
-    amount: float | None = None
+    description: str | None = Field(default=None, max_length=2000)
+    quantity: Money | None = None
+    unit_price: Money | None = None
+    amount: Money | None = None
 
 
 class IssueOut(BaseModel):
@@ -129,10 +133,10 @@ class CorrectionIn(BaseModel):
     supplier_name: str | None = Field(default=None, max_length=512)
     customer_name: str | None = Field(default=None, max_length=512)
     currency: str | None = Field(default=None, max_length=8)
-    subtotal: float | None = None
-    tax: float | None = None
-    total: float | None = None
-    line_items: list[LineItem] | None = None
+    subtotal: Money | None = None
+    tax: Money | None = None
+    total: Money | None = None
+    line_items: list[LineItem] | None = Field(default=None, max_length=5000)
     approve: bool = False                # mark as reviewed even if no field changed
     corrected_by: str = Field(default="reviewer", max_length=128)
 
