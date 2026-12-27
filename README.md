@@ -186,7 +186,7 @@ make stress    # one 1000-page PDF (30 % scanned pages) through the API
 
 ## Results in figures
 
-Measured on this system with local models only; full write-up with all seven figures in
+Figures 1–7 measured on this system with local models only (Fig. 8 adds Claude Opus 5.5 on the hardest scans); full write-up with all figures in
 **[docs/RESULTS.md](docs/RESULTS.md)** (regenerate with `research/.venv/bin/python research/make_figures.py`).
 
 ![Generalisation: development vs held-out](docs/figures/fig5_dev_vs_holdout.png)
@@ -196,6 +196,12 @@ Measured on this system with local models only; full write-up with all seven fig
 ![Error analysis loop](docs/figures/fig4_first_vs_final.png)
 
 ![1000-page stress test](docs/figures/fig7_stress_1000_pages.png)
+
+![Hardest scans: local vs Claude Opus 5.5](docs/figures/fig8_local_vs_claude_hard_scans.png)
+
+*Fig. 8 is a separate comparison: Claude Opus 5.5 read the 12 hardest scans directly (run from a Claude Code
+session, not through the app's pipeline; same strict scoring). The app's optional Claude mode
+(`VISION_MODEL=anthropic:claude-opus-5-5`) uses the same model. Details: [docs/RESULTS.md §8](docs/RESULTS.md).*
 
 ## Project layout
 

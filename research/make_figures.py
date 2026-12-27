@@ -213,3 +213,30 @@ note(fig, "One PDF, 1000 pages (digital and scanned pages mixed), processed as a
           "the local LLM dominates the time, so a GPU server or a cloud model scales throughput without code changes.")
 fig.tight_layout()
 save(fig, "fig7_stress_1000_pages.png")
+
+# ---------------------------------------------------------------- Fig 8: local vs Claude Opus 5.5 on the hardest scans
+cl = json.loads((ROOT / "research/results/claude_opus_hard12.json").read_text())
+names8 = {"invoice_number": "Invoice number", "invoice_date": "Invoice date", "supplier_name": "Supplier",
+          "customer_name": "Customer", "currency": "Currency", "subtotal": "Subtotal", "tax": "Tax", "total": "Total",
+          "line_items": "Line items (qty, price, amount)"}
+rows8 = [(names8[k], cl["per_field"][k]["local"], cl["per_field"][k]["claude"]) for k in names8]
+rows8.append(("Invoices with every field correct", cl["invoices_fully_correct"]["local"], cl["invoices_fully_correct"]["claude"]))
+fig, ax = plt.subplots(figsize=(8.2, 5.0))
+h = 0.36
+for i, (lab, lo, cv) in enumerate(rows8):
+    ax.barh(i - h / 2 - 0.02, lo, height=h, color=BLUE)
+    ax.barh(i + h / 2 + 0.02, cv, height=h, color=ORANGE)
+    ax.text(lo + 1, i - h / 2 - 0.02, f"{lo:.0f}", va="center", fontsize=8.5, color=INK)
+    ax.text(cv + 1, i + h / 2 + 0.02, f"{cv:.0f}", va="center", fontsize=8.5, color=INK)
+ax.axhline(len(rows8) - 1.5, color=GRID, lw=1)
+ax.set_yticks(range(len(rows8)), [r[0] for r in rows8]); ax.invert_yaxis()
+ax.set_xlim(0, 112); ax.grid(axis="y", visible=False); ax.set_xlabel("% correct")
+from matplotlib.patches import Patch  # noqa: E402
+ax.legend(handles=[Patch(color=BLUE, label=f"Local qwen2.5 7B (free, offline): {cl['field_accuracy']['local']:.1f}% of fields"),
+                   Patch(color=ORANGE, label=f"Claude Opus 5.5: {cl['field_accuracy']['claude']:.1f}% of fields")],
+          frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=1, fontsize=9.5)
+ax.set_title(f"Fig. 8  The hardest scans: local model vs Claude Opus 5.5 ({cl['n_invoices']} invoices)", pad=44)
+note(fig, "The 12 most degraded scans (6 development + 6 held-out). Claude Opus 5.5 read each page image directly, run from a Claude Code session\n"
+          "(not through the app's pipeline; it never saw the labels). The app's built-in Claude option (VISION_MODEL=anthropic:claude-opus-5-5) calls the\n"
+          "same model. Same strict scoring (eval/scoring.py). Small sample: a strong signal, not a precise rate. Reproduce: research/score_claude_hard12.py")
+save(fig, "fig8_local_vs_claude_hard_scans.png")

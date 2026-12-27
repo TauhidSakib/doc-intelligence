@@ -13,10 +13,10 @@ accounts-payable register, corrupt files, plus a **held-out set generated with a
 development froze**.
 
 > **About Claude.** The code supports Anthropic Claude as an optional extractor or as the vision
-> fallback for hard scans (`VISION_MODEL=anthropic:claude-opus-5-5`). It is **not** in these results:
-> every measurement below used the local models, so the system was evaluated exactly as it ships by
-> default ($0 per document, no data leaves the machine). A Claude comparison needs only an API key and
-> `make eval`.
+> fallback for hard scans (`VISION_MODEL=anthropic:claude-opus-5-5`). Figures 1–7 used **only the
+> local models**, so the system was evaluated exactly as it ships by default ($0 per document, no data
+> leaves the machine). Figure 8 adds a separate, clearly labelled comparison with Claude Opus 5.5 on
+> the hardest scans; how it was measured is stated there.
 
 ## 1. Choosing the local LLM
 
@@ -76,6 +76,29 @@ strictly: a line counts only if amount, quantity *and* unit price all match.
 A single 1000-page PDF went through as one background job: all 341 invoices found (100 % precision
 and recall), 99.7 % of fields correct, 4.4 s/page on a laptop. 90 % of the time is the local LLM, so
 throughput scales with a GPU server or a cloud model, with no code changes.
+
+## 8. The hardest scans: local model vs Claude Opus 5.5
+
+![Fig. 8](figures/fig8_local_vs_claude_hard_scans.png)
+
+On the 12 most degraded scans (the 6 "hard" scans of the development set plus the 6 of the held-out
+set), the local pipeline gets 68.5 % of fields right and no invoice fully right; line items are the
+weak spot (17 %). Claude Opus 5.5 got **every field of all 12 invoices right**, including every line's
+quantity, unit price and amount. It also reported the printed totals on the two invoices with deliberately
+wrong totals, so the validator can still flag them.
+
+**How this was measured (read before quoting it).** Claude Opus 5.5 read each page image directly, run
+from a Claude Code session; it was **not** run through this app's pipeline, and it never saw the labels.
+Its answers are committed ([research/results/claude_opus_hard12_predictions.json](../research/results/claude_opus_hard12_predictions.json))
+and scored with the same strict rules as the main evaluation ([eval/scoring.py](../eval/scoring.py)) by
+[research/score_claude_hard12.py](../research/score_claude_hard12.py). The local numbers are the
+committed evaluation reports for the same 12 files. The app's built-in Claude option
+(`VISION_MODEL=anthropic:claude-opus-5-5`) calls the same model, so this is the expected ceiling for the
+hard-scan path; an end-to-end run through the API is the next step (`make eval` with a key). Twelve
+invoices is a small sample: a strong signal, not a precise rate.
+
+**Takeaway.** The design already supports this trade-off: keep the free, private local model by default,
+and send only low-quality scans to Claude when accuracy on bad scans matters more than cost or privacy.
 
 ## Validation and reliability (from the same runs)
 

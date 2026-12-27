@@ -1,0 +1,159 @@
+{
+  "n_invoices": 12,
+  "claude_model": "claude-opus-5-5",
+  "local_model": "ollama:qwen2.5:7b (+ qwen2.5vl:7b fallback)",
+  "per_field": {
+    "invoice_number": {
+      "claude": 100.0,
+      "local": 83.3
+    },
+    "invoice_date": {
+      "claude": 100.0,
+      "local": 66.7
+    },
+    "supplier_name": {
+      "claude": 100.0,
+      "local": 91.7
+    },
+    "customer_name": {
+      "claude": 100.0,
+      "local": 75.0
+    },
+    "currency": {
+      "claude": 100.0,
+      "local": 50.0
+    },
+    "subtotal": {
+      "claude": 100.0,
+      "local": 75.0
+    },
+    "tax": {
+      "claude": 100.0,
+      "local": 66.7
+    },
+    "total": {
+      "claude": 100.0,
+      "local": 91.7
+    },
+    "line_items": {
+      "claude": 100.0,
+      "local": 16.7
+    }
+  },
+  "field_accuracy": {
+    "claude": 100.0,
+    "local": 68.5
+  },
+  "invoices_fully_correct": {
+    "claude": 100.0,
+    "local": 0.0
+  },
+  "documents": [
+    {
+      "file": "scanned/d_scan_002_hard.tiff",
+      "claude_errors": [],
+      "local_errors": [
+        "line_items"
+      ]
+    },
+    {
+      "file": "scanned/d_scan_005_hard.jpg",
+      "claude_errors": [],
+      "local_errors": [
+        "currency",
+        "invoice_date",
+        "line_items",
+        "tax",
+        "total"
+      ]
+    },
+    {
+      "file": "scanned/d_scan_008_hard.png",
+      "claude_errors": [],
+      "local_errors": [
+        "line_items"
+      ]
+    },
+    {
+      "file": "scanned/d_scan_011_hard.pdf",
+      "claude_errors": [],
+      "local_errors": [
+        "line_items",
+        "subtotal"
+      ]
+    },
+    {
+      "file": "scanned/d_scan_014_hard.tiff",
+      "claude_errors": [],
+      "local_errors": [
+        "currency",
+        "line_items"
+      ]
+    },
+    {
+      "file": "scanned/d_scan_017_hard.jpg",
+      "claude_errors": [],
+      "local_errors": [
+        "currency",
+        "invoice_date",
+        "invoice_number",
+        "line_items",
+        "subtotal"
+      ]
+    },
+    {
+      "file": "scanned/h_scan_002_hard.tiff",
+      "claude_errors": [],
+      "local_errors": [
+        "customer_name"
+      ]
+    },
+    {
+      "file": "scanned/h_scan_005_hard.jpg",
+      "claude_errors": [],
+      "local_errors": [
+        "customer_name",
+        "invoice_number",
+        "line_items",
+        "tax"
+      ]
+    },
+    {
+      "file": "scanned/h_scan_008_hard.png",
+      "claude_errors": [],
+      "local_errors": [
+        "currency",
+        "line_items"
+      ]
+    },
+    {
+      "file": "scanned/h_scan_011_hard.pdf",
+      "claude_errors": [],
+      "local_errors": [
+        "customer_name",
+        "tax"
+      ]
+    },
+    {
+      "file": "scanned/h_scan_014_hard.tiff",
+      "claude_errors": [],
+      "local_errors": [
+        "currency",
+        "invoice_date",
+        "line_items"
+      ]
+    },
+    {
+      "file": "scanned/h_scan_017_hard.jpg",
+      "claude_errors": [],
+      "local_errors": [
+        "currency",
+        "invoice_date",
+        "line_items",
+        "subtotal",
+        "supplier_name",
+        "tax"
+      ]
+    }
+  ]
+}
