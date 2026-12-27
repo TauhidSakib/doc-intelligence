@@ -25,7 +25,7 @@ services:
       POSTGRES_PASSWORD: docintel
       POSTGRES_DB: docintel
     volumes: [pgdata:/var/lib/postgresql/data]
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${DB_PORT:-5432}:5432"]   # change DB_PORT if 5432 is taken on the host
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U docintel"]
       interval: 5s
@@ -44,7 +44,7 @@ services:
 
   api:
     <<: *backend
-    ports: ["127.0.0.1:8000:8000"]
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
 
   worker:
     <<: *backend
@@ -61,16 +61,20 @@ services:
     environment:
       API_INTERNAL_URL: http://api:8000          # server-side proxy target (internal network)
       API_KEY: ${API_KEY:-change-me-dev-key}     # stays on the server, never sent to the browser
-    ports: ["127.0.0.1:3000:3000"]
+    ports: ["127.0.0.1:${UI_PORT:-3000}:3000"]
     depends_on: [api]
     restart: unless-stopped
 
-  # Optional: run Ollama in a container (Linux + NVIDIA GPU servers): docker compose --profile ollama up
+  # Optional: run Ollama in a container instead of on the host (e.g. a Linux GPU server):
+  #   set LLM_BASE_URL=http://ollama:11434 in .env, then
+  #   docker compose --profile ollama up -d --build
+  #   docker compose exec ollama ollama pull qwen2.5:7b && docker compose exec ollama ollama pull qwen2.5vl:7b
+  # (internal network only, so it never clashes with an Ollama already running on the host)
   ollama:
     image: ollama/ollama:latest
     profiles: ["ollama"]
     volumes: [ollama:/root/.ollama]
-    ports: ["127.0.0.1:11434:11434"]
+    restart: unless-stopped
 
 volumes:
   pgdata:

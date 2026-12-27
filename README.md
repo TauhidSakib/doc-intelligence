@@ -74,23 +74,32 @@ Requirements: Docker (Docker Desktop or Colima) and [Ollama](https://ollama.com)
 local LLM. A cloud LLM works instead with one env var.
 
 ```bash
-git clone <this repo> && cd doc-intelligence
-cp .env.example .env            # Colima users: set LLM_BASE_URL=http://host.lima.internal:11434
+git clone https://github.com/TauhidSakib/doc-intelligence.git
+cd doc-intelligence
+cp .env.example .env              # Colima users: set LLM_BASE_URL=http://host.lima.internal:11434
 ollama pull qwen2.5:7b            # extraction
 ollama pull qwen2.5vl:7b          # optional: vision fallback for poor scans (VISION_MODEL)
 docker compose up -d --build
 ```
+
+- **Windows:** install Docker Desktop and Ollama for Windows, then run the same commands in PowerShell
+  (`copy .env.example .env` instead of `cp`). No WSL setup or code changes needed.
+- **Linux (Docker Engine):** start Ollama with `OLLAMA_HOST=0.0.0.0` so the containers can reach it, or run
+  Ollama in a container: set `LLM_BASE_URL=http://ollama:11434` and use `docker compose --profile ollama up -d --build`
+  (then `docker compose exec ollama ollama pull qwen2.5:7b`).
+- **Ports taken?** Set `UI_PORT`, `API_PORT` or `DB_PORT` in `.env` (defaults 3000, 8000, 5432).
 
 | | URL |
 |---|---|
 | Web UI | http://localhost:3000 |
 | API + interactive docs (Swagger) | http://localhost:8000/docs (header `X-API-Key: change-me-dev-key`) |
 
-**Use a cloud LLM instead** (no Ollama needed), in `.env`:
+**Use a cloud LLM instead** (no Ollama needed): in `.env`, one setting per line, for example
 ```bash
-LLM_PROVIDER=anthropic  LLM_MODEL=claude-opus-5-5    LLM_API_KEY=sk-ant-...
-LLM_PROVIDER=openai     LLM_MODEL=gpt-4o-mini        LLM_API_KEY=sk-...
-LLM_PROVIDER=gemini     LLM_MODEL=gemini-2.5-flash   LLM_API_KEY=...
+LLM_PROVIDER=anthropic          # or openai / gemini
+LLM_MODEL=claude-opus-5-5       # or gpt-4o-mini / gemini-2.5-flash
+LLM_API_KEY=sk-ant-...
+VISION_MODEL=                   # empty = no vision fallback, or anthropic:claude-opus-5-5 (+ ANTHROPIC_API_KEY)
 ```
 
 **Hybrid:** keep extraction local and send only the hard scans to Claude's vision model:
@@ -199,6 +208,7 @@ Latest run: see [eval/results/TEST_RESULTS.md](eval/results/TEST_RESULTS.md).
 ## Evaluation
 
 ```bash
+make eval-deps # once: Python packages for the host-side scripts (eval/requirements.txt)
 make dataset   # labelled synthetic set (exact ground truth) + public invoice test set
 make eval      # uploads everything through the API, waits, scores -> eval/results/REPORT.md
 make stress    # one 1000-page PDF (30 % scanned pages) through the API
