@@ -243,7 +243,7 @@ def main():
 
 def render_md(r: dict) -> str:
     e, rel, perf, v, cv = r["extraction"], r["reliability"], r["performance"], r["validation"], r["cross_verification"]
-    L = [f"# Evaluation report", "", f"Generated {r['generated_at']} · LLM `{r['system']['llm']}` · measured end-to-end through the API.", "",
+    L = ["# Evaluation report", "", f"Generated {r['generated_at']} · LLM `{r['system']['llm']}` · measured end-to-end through the API.", "",
          f"Dataset: {r['dataset']['files']} files ({r['dataset']['valid_files']} valid, {r['dataset']['corrupt_files']} deliberately corrupt), "
          f"{r['dataset']['invoices_scored']} invoices scored field-by-field.", "",
          "## Headline", "", "| Metric | Value |", "|---|---|",

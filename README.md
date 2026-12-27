@@ -52,7 +52,7 @@ Reports: [development](eval/results/REPORT.md) · [held-out](eval/results/holdou
 | Multi-invoice PDF segmentation (precision · recall) | 100 % · 100 % | 100 % · 100 % |
 | Processing time per document (p50, laptop, local LLM) | 26 s | 24 s |
 | 1000-page PDF stress test (341 invoices, digital and scanned pages mixed) | 341/341 found · 99.7 % fields correct · 4.4 s/page | |
-| Automated tests | 108 passing (CI on every push) | |
+| Automated tests | 109 passing (CI on every push) | |
 
 The held-out score is within one point of the development score, so the fixes generalise rather than
 fit the development files ([RESEARCH.md §6](docs/RESEARCH.md#6-from-the-first-to-the-final-evaluation)).
@@ -124,7 +124,7 @@ Try it with the labelled sample data: `make dataset`, then drag files from `eval
 | **4. Backend API** | FastAPI. Upload (202 + background job), status/progress, results JSON, pages, original file, search, manual corrections (re-validated and audited), approve, dismiss issue, reprocess one, **reprocess all failed**, review queue, cross-verification, stats, CSV export. Celery + Redis workers with acks-late and retry/backoff, horizontally scalable. |
 | **5. Database & search** | PostgreSQL 16: documents, pages, invoices, validation_issues, corrections (audit), processing_events (history). **Keyword**: full-text `tsvector`/GIN + trigram fuzzy + structured filters (supplier, customer, currency, status, date range, amount range). **Semantic**: pgvector HNSW over embeddings of invoice summaries and page text. **Hybrid**: reciprocal rank fusion. |
 | **6. Frontend** | Next.js, a dense operations-tool layout (sidebar, sortable tables, keyboard focus, loading, empty and error states, reduced-motion support). Multi-file drag-and-drop upload, live pipeline status, document viewer (rendered original pages, OCR text, JSON, processing log), editable fields with per-field confidence and line items, validation issues, save/approve, review queue, search with filters and highlighted snippets, cross-verification report, retry failed, CSV export. The API key stays server-side behind a backend-for-frontend proxy. |
-| **7. Tests & evaluation** | 108 automated tests (unit and API integration against real Postgres): processing, OCR, spreadsheets, extraction (grounding, fallback, retry), validation, cross-checks, API endpoints and failure scenarios. End-to-end evaluation **through the running system** on a labelled dataset (synthetic with exact ground truth plus a **public** invoice dataset), plus a **1000-page PDF** stress test. Results: [eval/results/REPORT.md](eval/results/REPORT.md). |
+| **7. Tests & evaluation** | 109 automated tests (unit and API integration against real Postgres): processing, OCR, spreadsheets, extraction (grounding, fallback, retry), validation, cross-checks, API endpoints and failure scenarios. End-to-end evaluation **through the running system** on a labelled dataset (synthetic with exact ground truth plus a **public** invoice dataset), plus a **1000-page PDF** stress test. Results: [eval/results/REPORT.md](eval/results/REPORT.md). |
 
 ## How the approach was chosen
 

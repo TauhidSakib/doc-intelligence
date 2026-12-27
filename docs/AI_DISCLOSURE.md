@@ -80,7 +80,7 @@ I used **Claude (Anthropic) via Claude Code** as a pair-programming assistant du
   - "Debug why subtotal is almost always null in the benchmark." (This led to the schema-order finding.)
 
 Every AI-produced change was reviewed, executed and tested before it was kept. The test suite
-(108 tests, run in CI on every push) and the evaluation scripts are how the work was verified.
+(109 tests, run in CI on every push) and the evaluation scripts are how the work was verified.
 
 **Other AI-assisted parts, for full transparency:**
 * **Fig. 8 (Claude comparison):** Claude Opus 5.5 read the 12 hardest scans directly in a Claude Code

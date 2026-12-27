@@ -12,6 +12,7 @@ from __future__ import annotations
 import io
 import logging
 import os
+import re
 from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
@@ -35,7 +36,10 @@ class PageText:
 
 
 class CorruptDocument(ValueError):
-    pass
+    """Shown to the user as the reason a file failed: server file paths are scrubbed from it."""
+
+    def __init__(self, msg: str = ""):
+        super().__init__(re.sub(r"'?(?:/[\w.\-]+){2,}'?", "[file]", str(msg)))
 
 
 def layout_text(page) -> str:

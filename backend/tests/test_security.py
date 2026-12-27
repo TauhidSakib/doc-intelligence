@@ -99,3 +99,9 @@ def test_api_rejects_missing_key_and_sends_hardening_headers():
     assert h["cache-control"] == "no-store"
     r = TestClient(app).get("/api/documents", headers={"X-API-Key": "wrong"})
     assert r.status_code == 401
+
+
+def test_corrupt_file_reason_does_not_leak_server_paths():
+    from app.pipeline.documents import CorruptDocument
+    msg = str(CorruptDocument("cannot open PDF: Failed to open file '/data/uploads/9aeaa294.pdf'."))
+    assert "/data/uploads" not in msg and "cannot open PDF" in msg

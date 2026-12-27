@@ -110,7 +110,6 @@ def test_ocr_poor_quality_image_still_reads_key_values():
 
 
 def test_preprocess_deskews_and_upscales():
-    from PIL import Image
     img = F.text_image(scale=0.5).rotate(4, expand=True, fillcolor=255)
     out = preprocess(np.array(img))
     assert max(out.shape) >= 2000

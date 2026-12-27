@@ -1,7 +1,7 @@
 """Smoke test 1: OCR engine x preprocessing.
 Metric: 'value recall' = fraction of ground-truth key values (invoice no, subtotal, tax,
 total, line amounts) that appear in the OCR text after normalisation. Plus seconds/page."""
-import io, json, re, sys, time
+import json, re, time
 from pathlib import Path
 import cv2, numpy as np, pymupdf, pytesseract
 from PIL import Image

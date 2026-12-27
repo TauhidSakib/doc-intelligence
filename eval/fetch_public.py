@@ -2,7 +2,6 @@
 katanaml-org/invoices-donut-data-v1 (Hugging Face) - scanned invoice images with JSON ground truth.
 We use the official *test* split only."""
 import argparse
-import json
 from pathlib import Path
 
 
