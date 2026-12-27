@@ -184,6 +184,19 @@ make eval      # uploads everything through the API, waits, scores -> eval/resul
 make stress    # one 1000-page PDF (30 % scanned pages) through the API
 ```
 
+## Results in figures
+
+Measured on this system with local models only; full write-up with all seven figures in
+**[docs/RESULTS.md](docs/RESULTS.md)** (regenerate with `research/.venv/bin/python research/make_figures.py`).
+
+![Generalisation: development vs held-out](docs/figures/fig5_dev_vs_holdout.png)
+
+![Local LLM comparison](docs/figures/fig1_llm_comparison.png)
+
+![Error analysis loop](docs/figures/fig4_first_vs_final.png)
+
+![1000-page stress test](docs/figures/fig7_stress_1000_pages.png)
+
 ## Project layout
 
 ```
