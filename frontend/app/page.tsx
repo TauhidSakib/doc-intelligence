@@ -26,14 +26,19 @@ export default function Documents() {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort<Key>>({ key: "added", dir: "descending" });
   const [err, setErr] = useState<string | null>(null);
+  const [limit, setLimit] = useState(500);
   const input = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     try {
-      const [d, s] = await Promise.all([api.documents(), api.stats()]);
+      const [d, s] = await Promise.all([api.documentsUpTo(limit), api.stats()]);
       setDocs(d); setStats(s); setErr(null);
     } catch (e) { setErr((e as Error).message); }
-  }, []);
+  }, [limit]);
+  const act = async (fn: () => Promise<unknown>, what: string) => {
+    try { await fn(); } catch (e) { setNotice({ tone: "err", text: `${what} failed: ${(e as Error).message}.` }); }
+    load();
+  };
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     const live = docs?.some((d) => d.status === "queued" || d.status === "processing");
@@ -59,16 +64,17 @@ export default function Documents() {
   }
 
   async function downloadCsv() {
-    const r = await fetch(api.exportUrl());
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(await r.blob()); a.download = "invoices.csv"; a.click();
+    try { await api.download(api.exportUrl(), "invoices.csv"); }
+    catch (e) { setNotice({ tone: "err", text: `Export failed: ${(e as Error).message}. Check that the API is running, then try again.` }); }
   }
 
   const counts = useMemo(() => {
+    const st = stats?.documents;  // server totals, so the tabs stay right when only the newest documents are listed
+    if (st) return { "": st.total ?? 0, processing: (st.processing ?? 0) + (st.queued ?? 0), needs_review: st.needs_review ?? 0, completed: st.completed ?? 0, failed: st.failed ?? 0 } as Record<string, number>;
     const c: Record<string, number> = { "": docs?.length ?? 0, processing: 0, needs_review: 0, completed: 0, failed: 0 };
     docs?.forEach((d) => { c[d.status === "queued" ? "processing" : d.status] = (c[d.status === "queued" ? "processing" : d.status] || 0) + 1; });
     return c;
-  }, [docs]);
+  }, [docs, stats]);
 
   const shown = useMemo(() => {
     const val = (d: Doc): string | number => ({
@@ -100,7 +106,7 @@ export default function Documents() {
         <div className="row">
           <button className="btn quiet" onClick={() => upload("samples")} disabled={busy}>Load sample set</button>
           <button className="btn" onClick={downloadCsv}><IconDownload size={15} />Export CSV</button>
-          {failed > 0 && <button className="btn" onClick={async () => { const r = await api.reprocessFailed(); setNotice({ tone: "ok", text: `${r.requeued} failed ${r.requeued === 1 ? "job" : "jobs"} queued again.` }); load(); }}><IconRefresh size={15} />Retry {failed} failed</button>}
+          {failed > 0 && <button className="btn" onClick={() => act(async () => { const r = await api.reprocessFailed(); setNotice({ tone: "ok", text: `${r.requeued} failed ${r.requeued === 1 ? "job" : "jobs"} queued again.` }); }, "Retry")}><IconRefresh size={15} />Retry {failed} failed</button>}
           <button className="btn primary" onClick={() => input.current?.click()} disabled={busy}><IconUpload size={15} />{busy ? "Uploading…" : "Upload files"}</button>
         </div>
       </header>
@@ -183,8 +189,8 @@ export default function Documents() {
                   <td className="num muted hide-sm">{fmtDuration(d.processing_ms)}</td>
                   <td className="num muted xs hide-sm"><time dateTime={d.created_at} title={new Date(d.created_at).toLocaleString()}>{new Date(d.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })} {new Date(d.created_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</time></td>
                   <td className="actions">
-                    {!live && d.file_type !== "unknown" && <button className="btn quiet icon" aria-label={`Reprocess ${d.original_name}`} title="Reprocess" onClick={async () => { await api.reprocess(d.id); load(); }}><IconRefresh size={15} /></button>}
-                    <button className="btn quiet icon danger" aria-label={`Delete ${d.original_name}`} title="Delete" onClick={async () => { if (confirm(`Delete ${d.original_name} and its extracted data? This cannot be undone.`)) { await api.remove(d.id); load(); } }}><IconTrash size={15} /></button>
+                    {!live && d.file_type !== "unknown" && <button className="btn quiet icon" aria-label={`Reprocess ${d.original_name}`} title="Reprocess" onClick={() => act(() => api.reprocess(d.id), `Reprocessing ${d.original_name}`)}><IconRefresh size={15} /></button>}
+                    <button className="btn quiet icon danger" aria-label={`Delete ${d.original_name}`} title="Delete" onClick={() => { if (confirm(`Delete ${d.original_name} and its extracted data? This cannot be undone.`)) act(() => api.remove(d.id), `Deleting ${d.original_name}`); }}><IconTrash size={15} /></button>
                   </td>
                 </tr>
               );
@@ -196,6 +202,10 @@ export default function Documents() {
           </tbody>
         </table>
       </div>
+      {docs && stats && (stats.documents.total ?? 0) > docs.length && docs.length >= limit && <div className="row" style={{ justifyContent: "center", marginTop: "var(--s3)" }}>
+        <span className="small muted">Showing the newest {docs.length} of {stats.documents.total} documents.</span>
+        <button className="btn sm" onClick={() => setLimit(limit + 500)}>Show 500 more</button>
+      </div>}
     </>
   );
 }

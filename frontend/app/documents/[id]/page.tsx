@@ -17,12 +17,27 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
   const [tab, setTab] = useState<keyof typeof TABS>("file");
   const [sel, setSel] = useState(0);
   const viewerRef = useRef<HTMLDivElement>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);      // first load failed: nothing to show
+  const [warn, setWarn] = useState<string | null>(null);    // a refresh or an action failed: keep showing the data
+  const loaded = useRef(false);
+  const picked = useRef(false);
 
   const load = useCallback(async () => {
-    try { setDoc(await api.document(id)); setErr(null); } catch (e) { setErr((e as Error).message); }
+    try { setDoc(await api.document(id)); setErr(null); setWarn(null); loaded.current = true; }
+    catch (e) {
+      const m = (e as Error).message;
+      if (!loaded.current) setErr(m);
+      else { setWarn(`Could not refresh (${m}). Retrying…`); setTimeout(load, 4000); }
+    }
   }, [id]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {  // deep link from the review queue: /documents/<id>?invoice=<invoice id>
+    if (!doc || picked.current) return;
+    picked.current = true;
+    const want = new URLSearchParams(window.location.search).get("invoice");
+    const n = want ? doc.invoices.findIndex((x) => x.id === want) : -1;
+    if (n > 0) setSel(n);
+  }, [doc]);
   useEffect(() => {
     if (!doc) return;
     if (doc.status === "queued" || doc.status === "processing") { const t = setTimeout(load, 1500); return () => clearTimeout(t); }
@@ -59,9 +74,10 @@ export default function DocumentPage({ params }: { params: Promise<{ id: string 
             <div><dt>Attempt</dt><dd>{doc.attempts}</dd></div>
           </dl>
         </div>
-        {!live && doc.file_type !== "unknown" && <button className="btn" onClick={async () => { await api.reprocess(id); load(); }}><IconRefresh size={15} />Reprocess</button>}
+        {!live && doc.file_type !== "unknown" && <button className="btn" onClick={async () => { try { await api.reprocess(id); } catch (e) { setWarn(`Reprocess failed: ${(e as Error).message}.`); } load(); }}><IconRefresh size={15} />Reprocess</button>}
       </header>
 
+      {warn && <div className="notice err" role="alert"><div className="grow">{warn}</div></div>}
       {live && <div className="notice" role="status"><div className="grow">
         <PipelineSteps stage={doc.stage} label={doc.original_name} />
         <div className="row"><Status s="processing" /><span>{doc.stage}</span><div className="spacer" /><span className="mono">{Math.round(doc.progress * 100)}%</span></div>

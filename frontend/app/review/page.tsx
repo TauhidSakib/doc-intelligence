@@ -61,14 +61,14 @@ export default function Review() {
               const iss = open(r).sort((a, b) => (a.severity === "error" ? 0 : 1) - (b.severity === "error" ? 0 : 1));
               return (
                 <tr key={r.id}>
-                  <td><Link href={`/documents/${r.document_id}`} className="name mono">{r.invoice_number ?? "no number"}</Link>
+                  <td><Link href={`/documents/${r.document_id}?invoice=${r.id}`} className="name mono">{r.invoice_number ?? "no number"}</Link>
                     <div className="sub-line">{r.source_kind === "register" ? `Register row ${r.row_ref}` : r.page_start ? `Page ${r.page_start}` : ""}</div></td>
                   <td>{r.supplier_name ?? <span className="muted">not found</span>}</td>
                   <td className="num ink">{money(r.total, r.currency)}</td>
                   <td className="num" style={{ color: pct === null ? "var(--muted)" : pct < 60 ? "var(--err)" : pct < 85 ? "var(--warn)" : "var(--ink)" }}>{pct ?? "—"}</td>
                   <td style={{ maxWidth: 480 }}>{iss.slice(0, 3).map((i) => <div key={i.id} className="small" style={{ marginBottom: "var(--s0)" }}><Status s={i.severity} /> <span className="ink">{humanCode(i.code)}.</span> <span className="muted">{i.message}</span></div>)}
                     {iss.length > 3 && <div className="xs muted">and {iss.length - 3} more</div>}</td>
-                  <td className="actions"><Link className="btn sm" href={`/documents/${r.document_id}`}>Open</Link></td>
+                  <td className="actions"><Link className="btn sm" href={`/documents/${r.document_id}?invoice=${r.id}`}>Open</Link></td>
                 </tr>
               );
             })}

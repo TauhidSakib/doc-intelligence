@@ -32,7 +32,18 @@ async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const api = {
   stats: () => req<Stats>("/api/stats"),
-  documents: (status?: string) => req<Doc[]>(`/api/documents${status ? `?status=${status}` : ""}`),
+  documents: (limit = 500, offset = 0) => req<Doc[]>(`/api/documents?limit=${limit}&offset=${offset}`),
+  /** newest first; the API pages at 500, so fetch as many pages as needed for `max` documents */
+  documentsUpTo: async (max: number) => {
+    const out: Doc[] = [];
+    while (out.length < max) {
+      const n = Math.min(500, max - out.length);
+      const page = await req<Doc[]>(`/api/documents?limit=${n}&offset=${out.length}`);
+      out.push(...page);
+      if (page.length < n) break;
+    }
+    return out;
+  },
   document: (id: string) => req<DocDetail>(`/api/documents/${id}`),
   pages: (id: string) => req<Page[]>(`/api/documents/${id}/pages`),
   fileUrl: (id: string) => `${API_URL}/api/documents/${id}/file`,
@@ -47,11 +58,20 @@ export const api = {
   remove: (id: string) => req<void>(`/api/documents/${id}`, { method: "DELETE" }),
   correct: (id: string, body: Record<string, unknown>) =>
     req<Invoice>(`/api/invoices/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-  resolveIssue: (id: number) => req(`/api/issues/${id}/resolve`, { method: "POST" }),
-  reviewQueue: () => req<Invoice[]>("/api/review-queue"),
+  resolveIssue: (id: number) => req<{ id: number; resolved: boolean; review_status: string }>(`/api/issues/${id}/resolve`, { method: "POST" }),
+  reviewQueue: () => req<Invoice[]>("/api/review-queue?limit=500"),
   search: (params: Record<string, string>) => req<{ mode: string; total: number; hits: SearchHit[] }>(`/api/search?${new URLSearchParams(params)}`),
   crossCheck: () => req<CrossReport>("/api/cross-verification"),
   exportUrl: () => `${API_URL}/api/export/invoices.csv`,
+  /** download a file through the proxy; throws (instead of saving an error page) when the API refuses */
+  download: async (path: string, filename: string) => {
+    const r = await fetch(`${API_URL}${path}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
 };
 
 export type SearchHit = {

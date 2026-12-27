@@ -23,7 +23,10 @@ export default function InvoiceEditor({ inv, onSaved }: { inv: Invoice; onSaved:
   const [items, setItems] = useState<LineItem[]>(inv.line_items);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { setVals(init); setItems(inv.line_items); }, [init, inv.line_items]);
+  const [note, setNote] = useState<string | null>(null);
+  // reset the form only when the stored values change (after a save), not when an issue is dismissed
+  const initKey = JSON.stringify(init), itemsKey = JSON.stringify(inv.line_items);
+  useEffect(() => { setVals(init); setItems(inv.line_items); }, [initKey, itemsKey]);
 
   const flagged = new Set(inv.issues.filter((i) => !i.resolved && i.severity === "error").map((i) => i.field));
   const itemsChanged = JSON.stringify(items) !== JSON.stringify(inv.line_items);
@@ -36,16 +39,30 @@ export default function InvoiceEditor({ inv, onSaved }: { inv: Invoice; onSaved:
     : inv.page_start ? `Page ${inv.page_start}${inv.page_end && inv.page_end !== inv.page_start ? `–${inv.page_end}` : ""}` : null;
 
   async function save(approve: boolean) {
-    setSaving(true); setErr(null);
+    setSaving(true); setErr(null); setNote(null);
     const body: Record<string, unknown> = { approve };
     for (const [k, , t] of FIELDS) {
       if (vals[k] === init[k]) continue;
       body[k] = vals[k] === "" ? null : t === "number" ? Number(vals[k]) : vals[k];
     }
     if (itemsChanged) body.line_items = items.map((i) => ({ description: i.description, quantity: num(i.quantity), unit_price: num(i.unit_price), amount: num(i.amount) }));
-    try { onSaved(await api.correct(inv.id, body)); }
-    catch (e) { setErr(`Not saved: ${(e as Error).message}. Your edits are still here; try again.`); }
+    try {
+      const saved = await api.correct(inv.id, body);
+      onSaved(saved);
+      const blockers = saved.issues.filter((i) => !i.resolved && i.severity === "error");
+      if (approve && saved.review_status !== "approved")
+        setErr(`${changed ? "Saved, but not approved" : "Not approved"}: fix or dismiss ${blockers.length === 1 ? "this error" : `these ${blockers.length} errors`} first: ${blockers.map((i) => humanCode(i.code)).join(", ") || "see the issues above"}.`);
+      else setNote(approve ? "Approved." : "Saved. Validation and cross-checks ran again.");
+    } catch (e) { setErr(`Not saved: ${(e as Error).message}. Your edits are still here; try again.`); }
     setSaving(false);
+  }
+
+  async function dismiss(issueId: number) {
+    setErr(null); setNote(null);
+    try {
+      const r = await api.resolveIssue(issueId);
+      onSaved({ ...inv, review_status: r.review_status, issues: inv.issues.map((x) => (x.id === issueId ? { ...x, resolved: true } : x)) });
+    } catch (e) { setErr(`Could not dismiss the issue: ${(e as Error).message}.`); }
   }
 
   return (
@@ -64,7 +81,7 @@ export default function InvoiceEditor({ inv, onSaved }: { inv: Invoice; onSaved:
           <li key={i.id}>
             <Status s={i.severity} />
             <div><span className="code">{humanCode(i.code)}</span>{i.field && <span className="xs muted"> in {i.field.replace(/_/g, " ")}</span>}<div className="msg">{i.message}</div></div>
-            <button className="btn quiet sm" onClick={async () => { await api.resolveIssue(i.id); onSaved({ ...inv, issues: inv.issues.map((x) => (x.id === i.id ? { ...x, resolved: true } : x)) }); }}>Dismiss</button>
+            <button className="btn quiet sm" onClick={() => dismiss(i.id)}>Dismiss</button>
           </li>
         ))}
       </ul>}
@@ -113,6 +130,7 @@ export default function InvoiceEditor({ inv, onSaved }: { inv: Invoice; onSaved:
         </> : <button className="btn primary" disabled={saving || inv.review_status === "approved"} onClick={() => save(true)}><IconCheck size={14} />{inv.review_status === "approved" ? "Approved" : "Approve as extracted"}</button>}
         <span className="small muted">Saving re-runs validation and cross-checks.</span>
         {err && <span className="small err-text" role="alert" style={{ flexBasis: "100%" }}>{err}</span>}
+        {!err && note && <span className="small muted" role="status" style={{ flexBasis: "100%" }}>{note}</span>}
       </div>
 
       {inv.corrections.length > 0 && <details style={{ marginTop: "var(--s3)" }}>

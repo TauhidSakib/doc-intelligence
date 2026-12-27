@@ -4,7 +4,8 @@
 // hence 'unsafe-inline' for scripts; there is no user HTML rendered anywhere, React escapes all text.
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  // dev server only: React's dev tooling needs eval; the production build never gets 'unsafe-eval'
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
