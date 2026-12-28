@@ -1,0 +1,31 @@
+﻿invoice_id,document,source,invoice_number,invoice_date,supplier,customer,currency,subtotal,tax,total,line_items,confidence,review_status
+de0dac48-75c6-49aa-a7d5-81ff049f5ec5,ap_register.xlsx,register,INV-91122,2025-08-08,Gould-Foster,Jones PLC,GBP,8080.90,1212.14,9293.04,2,1.0,auto_approved
+6d51da2b-cb9e-41f4-9455-8bd211c464c0,ap_register.xlsx,register,CG/2026/82390,2025-02-10,"Singh, Bryant and Pitts","Yates, Long and Ross",BDT,19198.84,1919.88,21118.72,7,1.0,auto_approved
+36064ad4-6b24-4b12-b89d-a6e78cd3062b,ap_register.xlsx,register,687782,2026-06-12,Mccormick-Cook,"Foster, Morales and Arroyo",BDT,16551.57,827.58,17379.15,7,1.0,auto_approved
+8bcf95f7-e651-4982-a2ec-1e31507a04c2,ap_register.xlsx,register,CG/2026/843348,2026-02-15,Fisher-Kelly,Bowen Inc,EUR,48663.03,2433.15,51096.18,6,1.0,auto_approved
+1126b647-fde4-464b-8adc-d1093d0f0786,digital_invoice.pdf,document,INV-91122,2025-08-08,Gould-Foster,Jones PLC,GBP,8080.90,1212.14,9293.04,2,1.0,auto_approved
+2ad7a085-d80b-424e-bce6-1c49a7818e07,ap_register.xlsx,register,BILL-422154,2025-06-20,Gonzalez Group,Simon-Mayo,GBP,19722.83,0.00,19732.83,6,1.0,needs_review
+5b4a11ce-3b17-4193-be49-43e77c382970,ap_register.xlsx,register,INV567950,2026-03-06,Hunt and Sons,Hernandez-Burns,BDT,137.22,10.29,247.51,1,1.0,needs_review
+771ce2ff-7aba-494d-82bc-339661779b43,ap_register.xlsx,register,INV576311,2025-12-25,"Burton, Gross and Burnett",Browning PLC,EUR,1243.37,248.67,1492.04,2,1.0,auto_approved
+829e74fe-fecf-4392-9962-b2ec9b7a729a,ap_register.xlsx,register,CG/2026/607020,2025-11-14,Miller-Garcia,Dennis Poole,GBP,10982.01,0.00,10992.01,3,1.0,needs_review
+864467ed-e970-4122-894f-fc350a7c6a95,ap_register.xlsx,register,CG/2026/993788,2026-02-16,Kaufman-Payne,Johnson LLC,BDT,7832.24,783.22,8615.46,2,1.0,auto_approved
+86a5328f-6aaa-4f1d-9ad3-cb6b2a7b73fa,ap_register.xlsx,register,CG/2026/126728,2025-03-28,"Wells, Michael and Rodriguez",Jessica Simpson,GBP,16581.60,3316.32,19897.92,2,1.0,auto_approved
+af5aa79f-036b-4ff0-8ccf-420bcb7ca3bf,ap_register.xlsx,register,63496,2025-03-06,Tate and Sons,"Wright, Myers and Savage",EUR,1013.01,202.60,1215.61,1,1.0,auto_approved
+b0d430a8-2b84-4ae3-aeb9-23745a035062,ap_register.xlsx,register,BILL-342430,2025-03-06,"Gonzalez, Spence and Mayer",Roberts Inc,USD,22985.20,0.00,22985.20,7,1.0,auto_approved
+b153c635-3b0c-409e-86e7-b49caac95c0b,ap_register.xlsx,register,INV108119,2025-03-24,Franklin and Sons,Baker Inc,BDT,12466.96,935.02,13511.98,3,1.0,needs_review
+b619e9a0-5b35-4401-a645-91ccdefdea51,ap_register.xlsx,register,INV998180,2025-01-24,Ramos PLC,Lisa Gonzalez,GBP,7185.05,1077.76,8262.81,4,1.0,auto_approved
+c99e35b9-823c-4f81-93bc-3fffaca6a830,ap_register.xlsx,register,INV666226,2026-01-21,"Barnes, Anderson and Kent",Hurst-Bates,BDT,14360.26,2154.04,16514.30,7,1.0,auto_approved
+d289d758-b07d-4d3d-8db7-eafa846f9353,ap_register.xlsx,register,BILL-77672,2025-09-04,Butler Group,Martinez-Rivera,EUR,52500.69,10500.14,63000.83,6,1.0,auto_approved
+d68eae31-39b5-4c05-a36c-fbfd0a1bb524,ap_register.xlsx,register,INV-355397,2026-01-10,Mendez-Taylor,Washington-Barr,USD,23093.01,4618.60,27711.61,7,1.0,auto_approved
+e27ca216-0883-42f6-a755-a4493dc40c41,ap_register.xlsx,register,INV860598,2025-10-04,Flores LLC,Pacheco-Harris,USD,26825.22,1341.26,28166.48,4,1.0,auto_approved
+e6d51d2e-4c89-4a66-a726-36c031d9eda7,ap_register.xlsx,register,CG/2026/612316,2026-10-08,"Parker, Cabrera and White",Margaret Watson,EUR,9609.25,480.46,10089.71,1,1.0,auto_approved
+f30054af-92d2-4b12-ad63-c22c0e92095f,ap_register.xlsx,register,INV558658,2026-05-29,"Jones, Doyle and King",Mathis and Sons,USD,21212.02,2121.20,23333.22,7,1.0,auto_approved
+36bdcb32-a58b-4c0a-996d-86734823aa32,scan_degraded.tiff,document,INV567950,2026-03-06,HUNT AND SONS,Hernandez-Burns,BDT,137.22,10.29,147.51,1,0.988,needs_review
+03ccf251-2889-49b5-84dc-52fe5c6703bc,five_invoices_one_pdf.pdf,document,INV-91122,2025-08-08,Gould-Foster,Jones PLC,GBP,8080.90,1212.14,9293.04,2,1.0,needs_review
+47ad4d6f-bae7-404c-95c3-bd1028602e3e,five_invoices_one_pdf.pdf,document,63496,2025-03-06,Tate and Sons,"Wright, Myers and Savage",EUR,1013.01,202.60,1215.61,1,1.0,auto_approved
+64543d1d-ab17-44da-b5df-168a39a50553,five_invoices_one_pdf.pdf,document,CG/2026/82390,2025-02-10,"Singh, Bryant and Pitts","Yates, Long and Ross",BDT,19198.84,1919.88,21118.72,7,0.963,auto_approved
+7a7a79e4-d4cd-4640-becd-79ca354f3acb,five_invoices_one_pdf.pdf,document,CG/2026/612316,2026-10-08,"Parker, Cabrera and White",Margaret Watson,EUR,9609.25,480.46,10089.71,1,0.963,auto_approved
+ef1545f3-3532-4129-b264-00387bdf7b89,five_invoices_one_pdf.pdf,document,INV567950,2026-03-06,HUNT AND SONS,Hernandez-Burns,BDT,137.22,10.29,147.51,1,1.0,needs_review
+c8b292b8-ce2d-476b-bfa2-4e2bc46d0214,scan_clean.png,document,INV-91122,2025-08-08,Gould-Foster,Jones PLC,GBP,8080.90,1212.14,9293.04,2,0.98,needs_review
+d9601c26-dab6-4191-ad65-986031e400ec,scan_medium.jpg,document,CG/2026/612316,2026-10-08,"Parker, Cabrera and White",Margaret Watson,,9609.25,480.46,10089.71,1,0.953,needs_review
+5ceba6ff-188e-4f89-b808-c2b98e2b47ee,digital_invoice_total_error.pdf,document,BILL-422154,2025-06-20,Gonzalez Group,Simon-Mayo,GBP,19722.83,0.00,19722.83,6,1.0,approved

@@ -14,7 +14,7 @@ export default function Nav() {
   useEffect(() => {
     const load = () => {
       api.stats().then((s) => setReview(s.needs_review)).catch(() => {});
-      fetch("/health", { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject())).then(setHealth).catch(() => setHealth("down"));
+      api.health().then((r) => (r.ok ? r.json() : Promise.reject())).then(setHealth).catch(() => setHealth("down"));
     };
     load();
     const t = setInterval(load, 10000);

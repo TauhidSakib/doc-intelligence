@@ -17,6 +17,7 @@ const MODE_HELP: Record<string, string> = {
 export default function Search() {
   const [f, setF] = useState({ q: "", mode: "hybrid", scope: "all", supplier: "", currency: "", status: "", date_from: "", date_to: "", min_total: "", max_total: "" });
   const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [ranked, setRanked] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
@@ -26,7 +27,7 @@ export default function Search() {
     const p = { ...f, ...over };
     if (over) setF(p);
     setBusy(true); setErr(null);
-    try { setHits((await api.search(Object.fromEntries(Object.entries(p).filter(([, v]) => v !== "")))).hits); }
+    try { const r = await api.search(Object.fromEntries(Object.entries(p).filter(([, v]) => v !== ""))); setHits(r.hits); setRanked(r.mode); }
     catch (x) { setErr((x as Error).message); }
     setBusy(false);
   }
@@ -80,7 +81,7 @@ export default function Search() {
       {err && <div className="notice err" role="alert" style={{ marginTop: "var(--s4)" }}><div className="grow">Search failed ({err}). Check the API, then search again.</div></div>}
 
       {(hits || busy) && <div style={{ marginTop: "var(--s5)" }}>
-        <div className="section"><h2>{busy ? "Searching" : `${hits!.length} ${hits!.length === 1 ? "result" : "results"}`}</h2>{!busy && <span className="tag">{f.mode} ranking</span>}</div>
+        <div className="section"><h2>{busy ? "Searching" : `${hits!.length} ${hits!.length === 1 ? "result" : "results"}`}</h2>{!busy && <span className="tag">{ranked === "demo-word-match" ? "word match in the browser (read-only demo: the example queries show the real search)" : `${ranked || f.mode} ranking`}</span>}</div>
         <div className="table-wrap">
           <table>
             <thead><tr><th style={{ width: 80 }}>Type</th><th>Match</th><th>Document</th><th className="num">Score</th></tr></thead>

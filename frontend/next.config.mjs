@@ -16,6 +16,17 @@ const csp = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+// NEXT_PUBLIC_DEMO=1 builds the static read-only demo for GitHub Pages (no server, so no headers or API proxy).
+const demo = process.env.NEXT_PUBLIC_DEMO === "1";
+const demoConfig = {
+  output: "export",
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || "",
+  trailingSlash: true,
+  images: { unoptimized: true },
+  reactStrictMode: true,
+  poweredByHeader: false,
+};
+
 const nextConfig = {
   output: "standalone",
   reactStrictMode: true,
@@ -32,4 +43,4 @@ const nextConfig = {
     ] }];
   },
 };
-export default nextConfig;
+export default demo ? demoConfig : nextConfig;

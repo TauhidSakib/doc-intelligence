@@ -426,3 +426,6 @@ mark { background: oklch(92% 0.09 95); color: var(--ink); border-radius: 2px; pa
   .paper .flag { animation: flagin 3.2s var(--ease-out) infinite; }
   @keyframes flagin { 0%, 62% { transform: translateZ(10px) scale(0); } 72% { transform: translateZ(10px) scale(1.15); } 80%, 94% { transform: translateZ(10px) scale(1); } 100% { transform: translateZ(10px) scale(0); } }
 }
+
+/* static read-only demo (GitHub Pages) */
+.demo-banner { margin: 0 0 var(--s4); padding: var(--s2) var(--s3); border-radius: 8px; background: var(--accent-wash); color: var(--ink, inherit); font-size: 13.5px; line-height: 1.5; }

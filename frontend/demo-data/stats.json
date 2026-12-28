@@ -1,0 +1,1 @@
+{"documents":{"total":8,"needs_review":5,"completed":2,"failed":1},"invoices":30,"needs_review":9,"open_issues":22,"issues_by_code":{"OCR_ESCALATED":1,"DUPLICATE_INVOICE":5,"CROSS_CHECK_MISMATCH":5,"UNGROUNDED_VALUE":1,"AMBIGUOUS_DATE":2,"LOW_CONFIDENCE":1,"DERIVED_VALUE":2,"TOTAL_MISMATCH":4,"MISSING_FIELD":1},"avg_processing_ms":49843.5,"extra":{"pages":13}}

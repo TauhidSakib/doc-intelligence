@@ -4,6 +4,10 @@
 
 Built by **Tauhidur Rahman Sakib** · [Portfolio](https://agentsplayground.me) · [GitHub](https://github.com/TauhidSakib)
 
+**Live demo (read-only):** [tauhidsakib.github.io/doc-intelligence](https://tauhidsakib.github.io/doc-intelligence/). It is the real web UI showing
+the saved results of the 8 sample documents processed by the full pipeline. Uploading, editing and reprocessing
+need the full stack, which runs locally (see [Quick start](#quick-start)).
+
 Upload invoices, receipts, scanned PDFs, images and spreadsheets. DocIntel extracts the text
 (OCR only where needed), extracts invoice fields with an LLM **without inventing values**, validates the
 arithmetic, detects duplicates, **cross-verifies PDF↔PDF and PDF↔Excel**, sends doubtful records to a
